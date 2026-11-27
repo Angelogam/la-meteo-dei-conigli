@@ -7,7 +7,7 @@
    Inserita in fondo alla finestra Report senza sostituire nulla di esistente.
 */
 
-import { Info, Wind, Droplet, Thermometer, ShieldAlert, Cloud, Flag } from "lucide-react";
+import { Info, Wind, Droplet, Thermometer, ShieldAlert, Cloud, LandingGear } from "lucide-react";
 import "./report-meteo-briefing.css";
 
 interface ReportMeteoBriefingCardProps {
@@ -126,7 +126,7 @@ export default function ReportMeteoBriefingCard({
         </div>
 
         <div className="rmbc-item rmbc-item-landing">
-          <Flag size={16} className="rmbc-item-icon" aria-hidden="true" />
+          <LandingGear size={16} className="rmbc-item-icon" aria-hidden="true" />
           <div>
             <span className="rmbc-item-k">ATterraggio</span>
             <span className="rmbc-item-v">Nessun grilletto di atterraggio attivo</span>
