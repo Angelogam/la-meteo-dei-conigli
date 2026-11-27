@@ -14,7 +14,7 @@ import UpdateTimer from "@/components/UpdateTimer";
 import SponsorStrip from "@/components/SponsorStrip";
 import PrevisioniGiornaliere from "@/components/PrevisioniGiornaliere";
 import TabNav from "@/components/TabNav";
-import ReportMeteoBriefingCard from "@/components/ReportMeteoBriefingCard";
+import BriefingNotteCard from "@/components/BriefingNotteCard";
 /* Revisione critica 23/11 (punto 9): le sezioni sotto la piega si caricano
    al bisogno — lazy loading + rendering on demand. */
 const WebcamNearby = lazy(() => import("@/components/WebcamNearby"));
@@ -464,10 +464,13 @@ export default function Index() {
                               decolli={mergedDecolli}
                             />
                           </Suspense>
-                          <ReportMeteoBriefingCard
-                            sito={site.site_name}
-                            quotaDecollo={site.elevation_m}
+                          {/* Briefing notturno (card della foto 27/11): in fondo alla
+                              finestra del report, segue il decollo selezionato. */}
+                          <BriefingNotteCard
+                            site={site}
                             giorno={selectedDay}
+                            hourly={hourlyData}
+                            daily={enrichedDaily}
                           />
                           {/* Il doppio report esportabile è stato tolto da questa
                              scheda (revisione critica 23/11, punto 8): l'unico

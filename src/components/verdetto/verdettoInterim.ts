@@ -239,8 +239,8 @@ export function calcolaVerdettoInterim(input: InputVerdetto): PilotBrainVerdetto
       tono: grilletti > 0 ? "attenzione" : "favorevole",
       frase:
         grilletti > 0
-          ? `${grilletti} ${grilletti === 1 ? "grilletto attivo" : "grilletti attivi"}: monitora l'atterraggio.`
-          : "Nessun grilletto di atterraggio attivo.",
+          ? `${grilletti} ${grilletti === 1 ? "allarme attivo per l'atterraggio" : "allarmi attivi per l'atterraggio"}: monitora l'atterraggio.`
+          : "Nessun allarme per l'atterraggio.",
       dati: `ombra in valle ${ombra} · turnaround ${turnaround}`,
       stato: "DERIVATO",
     },
