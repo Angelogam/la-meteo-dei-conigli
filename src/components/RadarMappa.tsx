@@ -267,23 +267,41 @@ export default function RadarMappa({ lat, lon, nome, quota }: { lat: number; lon
     return () => { window.cancelAnimationFrame(raf); ro.disconnect(); };
   }, []);
 
-  // fetch frames RainViewer
+  // fetch frames RainViewer: prima il proxy same-origin /api/radar-frames
+  // (in ambiente sandbox l'egress diretto del browser può essere bloccato
+  // e la card si nasconderebbe), poi l'URL ufficiale RainViewer come riserva
   useEffect(() => {
     let alive = true;
-    fetch("https://api.rainviewer.com/public/weather-maps.json")
-      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<RVData>; })
-      .then((d) => {
-        if (!alive) return;
-        const past = (d.radar?.past ?? []).slice(-11);
-        const now = (d.radar?.nowcast ?? []).slice(0, 3);
-        if (!past.length) throw new Error("nessun frame");
-framesRef.current = [...past, ...now];
-        nPastRef.current = past.length;
-        idxRef.current = past.length - 1;
-        setStato("ok");
-        redrawRef.current();
-      })
-      .catch(() => { if (alive) setStato("err"); });
+    const jsonDa = async (url: string): Promise<RVData> => {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(String(r.status));
+      return (await r.json()) as RVData;
+    };
+    (async () => {
+      let d: RVData;
+      try {
+        d = await jsonDa("/api/radar-frames");
+      } catch {
+        try {
+          d = await jsonDa("https://api.rainviewer.com/public/weather-maps.json");
+        } catch {
+          if (alive) setStato("err");
+          return;
+        }
+      }
+      if (!alive) return;
+      const past = (d.radar?.past ?? []).slice(-11);
+      const now = (d.radar?.nowcast ?? []).slice(0, 3);
+      if (!past.length) {
+        if (alive) setStato("err");
+        return;
+      }
+      framesRef.current = [...past, ...now];
+      nPastRef.current = past.length;
+      idxRef.current = past.length - 1;
+      setStato("ok");
+      redrawRef.current();
+    })();
     return () => { alive = false; };
   }, []);
 
