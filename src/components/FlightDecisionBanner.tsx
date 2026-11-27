@@ -39,8 +39,8 @@ export default function FlightDecisionBanner({
       : verdetto.cross?.traversabile === false
         ? "text-nogo"
         : "text-attesa";
-  const slot = verdetto.decolo?.slot?.trim() || "—";
-  const fase = verdetto.decolo?.fase?.trim() || "";
+  const slot = verdetto.decollo?.slot?.trim() || "—";
+  const fase = verdetto.decollo?.fase?.trim() || "";
   const turnaround = verdetto.discesa?.turnaround?.trim() || "—";
   const ombra = verdetto.discesa?.ombra?.trim() || "";
   const crossTesto = verdetto.cross?.testo?.trim() || "—";

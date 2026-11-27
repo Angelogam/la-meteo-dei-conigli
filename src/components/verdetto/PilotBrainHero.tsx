@@ -133,12 +133,12 @@ export default function PilotBrainHero({ verdetto, onChecklist, onBriefing, clas
               <div className="text-[11px] font-semibold uppercase tracking-widest text-strumento-secondo">
                 2 · Quando decollo?
               </div>
-              <div className="font-display text-2xl font-bold leading-tight sm:text-3xl">{verdetto.decolo?.slot ?? "—"}</div>
+              <div className="font-display text-2xl font-bold leading-tight sm:text-3xl">{verdetto.decollo?.slot ?? "—"}</div>
               <div className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-strumento-secondo">
-                <span>{verdetto.decolo?.fase}</span>
-                {verdetto.decolo?.piccoVietato && (
+                <span>{verdetto.decollo?.fase}</span>
+                {verdetto.decollo?.piccoVietato && (
                   <span className="rounded-md border border-attesa px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-attesa">
-                    Vietato {verdetto.decolo?.piccoVietato}
+                    Vietato {verdetto.decollo?.piccoVietato}
                   </span>
                 )}
               </div>
