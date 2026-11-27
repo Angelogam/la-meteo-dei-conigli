@@ -22,6 +22,7 @@ import {
   fetchReportGiornata, testoGiornata, dateLabel, cardinal,
   type ReportGiornata as ReportData, type ReportOra,
 } from "@/services/reportGiornata";
+import type { MotivoCardData, PilotBrainVerdetto } from "./verdetto/types";
 import "./report-volo.css";
 import WmoGlyph from "./WmoGlyph";
 import RadarMappa from "./RadarMappa";
@@ -39,6 +40,10 @@ interface ReportVoloProps {
   decolli: Decollo[];
   /** inline: renderizzato come sezione della pagina (tab Report) invece che finestra flottante. */
   inline?: boolean;
+  /** Verdetto Pilot Brain (calcolato sulla pagina): lo integra come card nel report. */
+  pilotVerdetto?: PilotBrainVerdetto | null;
+  onChecklist?: () => void;
+  onBriefing?: () => void;
 }
 
 const POS_KEY = "rvo-panel-pos";
@@ -139,8 +144,32 @@ function calcolaVerdetto(data: ReportData, quota: number): Verdetto {
   return { livello: "POSSIBILE, CON CAUTELA", cls: "mid", motivi: motiviCautela };
 }
 
+/* Pilot Brain — etichette in lingua pilota per le card del verdetto nel report
+   (stesse parole dei componenti originali: R5, colore = significato, onestà del dato). */
+const PB_ESITO: Record<PilotBrainVerdetto["esito"], { label: string; cls: string }> = {
+  GO: { label: "SI VOLA", cls: "rv-ok" },
+  ATTESA: { label: "IN ATTESA", cls: "rv-mid" },
+  "NO-GO": { label: "NO GO", cls: "rv-no" },
+};
+const PB_FONTE: Record<string, string> = {
+  REALE: "dato reale",
+  DERIVATO: "stima dal modello",
+  STIMATO: "stima",
+  "DA VERIFICARE": "da verificare sul posto",
+};
+const PB_AREA: Record<MotivoCardData["area"], string> = {
+  vento: "Vento",
+  termiche: "Termiche",
+  sicurezza: "Sicurezza",
+  finestra: "Finestra",
+  atterraggio: "Atterraggio",
+};
+const pbIndice = (v: number | null) =>
+  v === null || Number.isNaN(v) ? "—" : v.toLocaleString("it-IT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 export default function ReportVolo({
   open, onClose, item, selectedDay, onSelectDay, selectedHour, onHourSelect, onSelect, decolli, inline = false,
+  pilotVerdetto, onChecklist, onBriefing,
 }: ReportVoloProps) {
   const [data, setData] = useState<ReportData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -313,6 +342,95 @@ export default function ReportVolo({
                 <ul className="rv-verdetto-motivi">
                   {verdetto.motivi.slice(0, 4).map((m) => <li key={m}>{m}</li>)}
                 </ul>
+              </div>
+            )}
+
+            {/* PILOT BRAIN — la decisione in 4 risposte come card del report
+                (stesso verdetto calcolato sulla pagina, integrato qui: i dati
+                vengono dal verdetto, mai inventati). */}
+            {pilotVerdetto && (
+              <div className="rv-pb">
+                <div className="rv-pb-head">
+                  <span className="rv-pb-title">Pilot Brain · La decisione in 4 risposte</span>
+                  <span className="rv-pb-meta">
+                    {pilotVerdetto.sito} · aggiornato alle {pilotVerdetto.aggiornatoAlle}
+                    {pilotVerdetto.etaMinuti > 30 ? ` · dati di ${pilotVerdetto.etaMinuti} min` : ""}
+                    {" · "}{PB_FONTE[pilotVerdetto.fonte] ?? pilotVerdetto.fonte}
+                  </span>
+                </div>
+
+                <div className="rv-pb-grid">
+                  <div className="rv-card rv-card-solid rv-pb-cell">
+                    <span className="rv-k">Posso volare?</span>
+                    <div className="rv-pb-value">
+                      <strong className={PB_ESITO[pilotVerdetto.esito].cls}>{PB_ESITO[pilotVerdetto.esito].label}</strong>
+                      <em>indice {pbIndice(pilotVerdetto.indice)}/10</em>
+                    </div>
+                    <p className="rv-pb-note">{pilotVerdetto.unaRiga}</p>
+                  </div>
+
+                  <div className="rv-card rv-card-solid rv-pb-cell">
+                    <span className="rv-k">Quando decollo?</span>
+                    <div className="rv-pb-value">
+                      <strong>{pilotVerdetto.decollo.slot?.trim() || "—"}</strong>
+                      {pilotVerdetto.decollo.piccoVietato ? (
+                        <em className="rv-pb-vietato">Vietato {pilotVerdetto.decollo.piccoVietato}</em>
+                      ) : null}
+                    </div>
+                    <p className="rv-pb-note">{pilotVerdetto.decollo.fase?.trim() || "—"}</p>
+                  </div>
+
+                  <div className="rv-card rv-card-solid rv-pb-cell">
+                    <span className="rv-k">Quando atterro?</span>
+                    <div className="rv-pb-value">
+                      <strong className="rv-mid">
+                        {pilotVerdetto.discesa.turnaround?.trim() && pilotVerdetto.discesa.turnaround.trim() !== "—"
+                          ? `ENTRO LE ${pilotVerdetto.discesa.turnaround.trim()}`
+                          : "—"}
+                      </strong>
+                    </div>
+                    <p className="rv-pb-note">
+                      {pilotVerdetto.discesa.ombra?.trim() && pilotVerdetto.discesa.ombra.trim() !== "—"
+                        ? `Ombra in valle alle ${pilotVerdetto.discesa.ombra.trim()} · `
+                        : ""}
+                      {(pilotVerdetto.discesa.grillettiAttivi ?? 0) > 0
+                        ? `${pilotVerdetto.discesa.grillettiAttivi} ${pilotVerdetto.discesa.grillettiAttivi === 1 ? "punto di attenzione" : "punti di attenzione"} per l'atterraggio`
+                        : "nessun allarme per l'atterraggio"}
+                    </p>
+                  </div>
+
+                  <div className="rv-card rv-card-solid rv-pb-cell">
+                    <span className="rv-k">Posso fare cross?</span>
+                    <div className="rv-pb-value">
+                      <strong className={pilotVerdetto.cross.traversabile === true ? "rv-ok" : pilotVerdetto.cross.traversabile === false ? "rv-no" : "rv-mid"}>
+                        {pilotVerdetto.cross.testo?.trim() || "—"}
+                      </strong>
+                    </div>
+                    <p className="rv-pb-note">{pilotVerdetto.cross.dettaglio?.trim() || "—"}</p>
+                  </div>
+                </div>
+
+                <div className="rv-card rv-card-solid rv-pb-why">
+                  <span className="rv-k">Perché — in linguaggio pilota</span>
+                  <div className="rv-pb-why-body">
+                    <div className="rv-pb-motivi">
+                      {pilotVerdetto.motivi.map((m) => (
+                        <div key={`${m.idKB ?? m.area}-${m.frase}`} className={"rv-pb-motivo is-" + m.tono}>
+                          <span className="rv-pb-marea">
+                            {PB_AREA[m.area] ?? m.area}
+                            {m.idKB ? ` · ${m.idKB}` : ""} · {PB_FONTE[m.stato] ?? m.stato}
+                          </span>
+                          <b>{m.frase}</b>
+                          <em>{m.dati}</em>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="rv-pb-azioni">
+                      <button type="button" onClick={onChecklist}>Checklist a terra</button>
+                      <button type="button" onClick={onBriefing}>Briefing completo</button>
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
 

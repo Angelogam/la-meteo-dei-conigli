@@ -7,8 +7,6 @@ import { Footer } from "@/components/Footer";
 import DecolliCard from "@/components/DecolliCard";
 import SiteHeader from "@/components/SiteHeader";
 import HeroFotografico from "@/components/HeroFotografico";
-import PilotBrainHero from "@/components/verdetto/PilotBrainHero";
-import FlightDecisionBanner from "@/components/FlightDecisionBanner";
 import { calcolaVerdettoInterim } from "@/components/verdetto/verdettoInterim";
 import UpdateTimer from "@/components/UpdateTimer";
 import SponsorStrip from "@/components/SponsorStrip";
@@ -437,19 +435,10 @@ export default function Index() {
                     <section className="flight-tab-content min-w-0" aria-live="polite">
                       {activeTab === "meteo" && site && (
                         <>
-                          {/* PILOT BRAIN BRIEFING dentro la finestra Report della
-                              giornata: decisione in 4 risposte + briefing completo
-                              PRIMA del poster del report (commando 26/11) */}
-                          {verdetto && (
-                            <>
-                              <FlightDecisionBanner verdetto={verdetto} className="mb-3 sm:mb-4" />
-                              <PilotBrainHero
-                                verdetto={verdetto}
-                                onChecklist={() => document.getElementById("flight-site-list")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                                onBriefing={() => document.getElementById("details-section")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                              />
-                            </>
-                          )}
+                          {/* PILOT BRAIN: la decisione in 4 risposte è ora dentro
+                              la finestra del report come card (commando 27/11) —
+                              la sezione che stava sopra il report è rimossa e i
+                              dati del verdetto vengono integrati nel report. */}
                           <Suspense fallback={<SezioneInCarico />}>
                             <ReportVolo
                               inline
@@ -462,6 +451,9 @@ export default function Index() {
                               onHourSelect={setSelectedHour}
                               onSelect={(d) => { setSelectedId(d.id); }}
                               decolli={mergedDecolli}
+                              pilotVerdetto={verdetto}
+                              onChecklist={() => document.getElementById("flight-site-list")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                              onBriefing={() => document.getElementById("details-section")?.scrollIntoView({ behavior: "smooth", block: "start" })}
                             />
                           </Suspense>
                           {/* Briefing notturno (card della foto 27/11): in fondo alla

@@ -571,3 +571,96 @@
 
 /* picco giornata sotto l'ora selezionata nella card Volabilità */
 .rv-vola-head em.rv-vola-peak { color: #ffe3b8; font-size: .74rem; margin-top: .12rem; }
+
+/* ---------- PILOT BRAIN — la decisione in 4 risposte come card del report ---------- */
+.rv-pb { display: flex; flex-direction: column; gap: .5rem; }
+.rv-pb-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .8rem; padding: .3rem .2rem 0; }
+.rv-pb-title {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: #f2fbff;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, .4);
+}
+.rv-pb-meta { color: var(--rv-dim2); font-size: .72rem; font-weight: 700; }
+.rv-pb-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+.rv-pb-cell { gap: .3rem; }
+.rv-pb-value { display: flex; flex-direction: column; gap: .16rem; }
+.rv-pb-value strong {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 900;
+  line-height: 1.05;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.rv-pb-value strong.rv-ok { color: #6ee7b7; text-shadow: 0 0 16px rgba(110, 231, 183, .45); }
+.rv-pb-value strong.rv-mid { color: #fcd34d; text-shadow: 0 0 16px rgba(252, 211, 77, .4); }
+.rv-pb-value strong.rv-no { color: #fca5a5; text-shadow: 0 0 16px rgba(252, 165, 165, .4); }
+.rv-pb-value em { font-style: normal; color: var(--rv-dim); font-size: .8rem; font-weight: 700; }
+.rv-pb-vietato {
+  align-self: flex-start;
+  padding: .12rem .45rem;
+  border-radius: 6px;
+  border: 1px solid rgba(252, 211, 77, .55);
+  background: rgba(252, 211, 77, .12);
+  color: #fcd34d;
+  font-size: .66rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.rv-pb-note { margin: 0; color: var(--rv-dim); font-size: .8rem; font-weight: 600; line-height: 1.45; }
+
+/* card Perché: motivi a griglia + pulsanti d'azione sulla destra */
+.rv-pb-why { gap: .45rem; }
+.rv-pb-why-body { display: flex; align-items: stretch; gap: .8rem; flex: 1 1 auto; min-height: 0; }
+.rv-pb-motivi { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem .6rem; align-content: start; }
+.rv-pb-motivo {
+  display: flex;
+  flex-direction: column;
+  gap: .16rem;
+  padding: .4rem .55rem;
+  border-radius: 11px;
+  background: var(--rv-glass);
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-left-width: 3px;
+}
+.rv-pb-motivo.is-favorevole { border-left-color: #6ee7b7; }
+.rv-pb-motivo.is-attenzione { border-left-color: #fcd34d; }
+.rv-pb-motivo.is-critico { border-left-color: #fca5a5; }
+.rv-pb-marea { color: var(--rv-dim2); font-size: .62rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.rv-pb-motivo b { color: #fff; font-size: .85rem; font-weight: 700; }
+.rv-pb-motivo em {
+  font-style: normal;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .72rem;
+  color: var(--rv-dim);
+}
+.rv-pb-azioni { flex: 0 0 190px; display: flex; flex-direction: column; gap: .4rem; }
+.rv-pb-azioni button {
+  padding: .6rem .7rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .5);
+  background: rgba(19, 28, 56, .82);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: .74rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background .15s ease;
+}
+.rv-pb-azioni button:hover { background: rgba(255, 255, 255, .14); }
+
+@media (max-width: 1000px) { .rv-pb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 860px) {
+  .rv-pb-why-body { flex-direction: column; }
+  .rv-pb-motivi { grid-template-columns: 1fr; }
+  .rv-pb-azioni { flex: 1 1 auto; flex-direction: row; }
+  .rv-pb-azioni button { flex: 1 1 auto; }
+}
+@media (max-width: 640px) { .rv-pb-grid { grid-template-columns: 1fr; } }
