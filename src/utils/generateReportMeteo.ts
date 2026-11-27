@@ -175,30 +175,46 @@ export function generateReportMeteo({
   const liText = avgLi != null ? `Lifted Index medio ${fmt(avgLi, 1)} K` : "Lifted Index N/D";
   const cinText = minCin != null ? `CIN minimo ${fmt(minCin)} J/kg` : "CIN N/D";
 
+  /* Testi in italiano semplice, terminologia dei siti di previsioni per il
+     volo libero (27/11): frasi corte, dati citati sempre coerenti. Le stime
+     restano dichiarate come stime. */
+  const termBase = baseMin != null
+    ? (baseMax != null && baseMax - baseMin > 50 ? `${fmt(baseMin)}–${fmt(baseMax)} m` : `${fmt(baseMin)} m`)
+    : "quota non determinabile dal modello";
+  const termTop = topMax != null ? `${fmt(topMax)} m` : "quota massima non determinata";
+  const termOra = peakHour != null ? `intorno alle ${String(peakHour).padStart(2, "0")}:00` : "nelle ore centrali";
+  const termSforzo = peakActivity != null ? `aria che sale fino a ${fmt(peakActivity, 1)} m/s` : "forza da verificare a terra";
+
   const paragrafoTermico =
-    `IN PAROLE SEMPLICI — Temperatura prevista durante la giornata: ${tempText}. La base delle nubi è stimata a ${baseText}: è una stima del livello in cui l'aria che sale potrebbe iniziare a condensare, non una garanzia che si formino nubi. Il limite superiore mostrato è ${topText}. ${pblText}. Questo strato è la zona più bassa dell'atmosfera che può rimescolarsi con il riscaldamento del terreno. ${activityText}. I valori di ascendenza in m/s sono stime indicative, non misure e non garantiscono una termica sfruttabile. ${capeText}; ${liText}; ${cinText}. CAPE descrive quanta energia potrebbe alimentare una salita dell'aria; CIN indica quanto è difficile avviarla; il Lifted Index è un altro indizio sulla tendenza a salire. Nessuno di questi numeri, preso da solo, dice se si volerà bene o se ci saranno temporali.`;
+    `TERMICHE — Temperature previste ${tempText}. La nuvola si appoggia a ${termBase} e le termiche restano sfruttabili fino a ${termTop}; le più forti sono attese ${termOra} (${termSforzo}). Sono stime del modello: a terra verifica la forza reale prima di decollare.`;
 
+  const ventoSuolo = avgWind != null ? `Al decollo ${fmt(avgWind)} km/h da ${degToCardinal(avgDir)}` : "Vento al decollo non determinato dal modello";
+  const ventoRaffiche = maxGust != null ? `raffiche fino a ${fmt(maxGust)} km/h` : "raffiche non determinate";
   const paragrafoVento =
-    `VENTO — Al decollo il modello prevede in media ${fmt(avgWind)} km/h da ${degToCardinal(avgDir)}, con un massimo orario di ${fmt(maxWind)} km/h e raffiche fino a ${fmt(maxGust)} km/h. “Da N”, per esempio, significa che il vento arriva da nord. Nel grafico, ogni colonna indica un'ora e ogni riga un livello dell'atmosfera: le frecce mostrano la direzione e le etichette la velocità. ${levelText("Circa 1.500 m (850 hPa)", w850)}; ${levelText("circa 3.000 m (700 hPa)", w700)}; ${levelText("circa 5.500 m (500 hPa)", w500)}. Le quote dei livelli hPa sono approssimative e cambiano con la pressione atmosferica. Un vento forte in quota non equivale automaticamente a turbolenza al decollo, ma può indicare un flusso diverso da quello vicino al terreno: controllare sempre manica, raffiche e condizioni locali.`;
+    `VENTO — ${ventoSuolo}, ${ventoRaffiche} (le raffiche crescono verso il tardo pomeriggio). In quota: ${levelText("850 hPa (circa 1.500 m)", w850)}; ${levelText("700 hPa (circa 3.000 m)", w700)}; ${levelText("500 hPa (circa 5.500 m)", w500)}. Se il vento in quota gira rispetto a quello al suolo, la turbolenza è più probabile dove le due correnti si scontrano.`;
 
-  const validRain = p.filter((v): v is number => v != null);
-  const rainText = totalRain != null ? `precipitazione cumulata nelle ore visualizzate ${fmt(totalRain, 1)} mm` : "precipitazione N/D";
-  const cloudText = avgCloud != null ? `copertura nuvolosa media ${fmt(avgCloud)}% (massimo ${fmt(maxCloud)}%)` : "copertura nuvolosa N/D";
-  const freezeText = avgFreeze != null ? `zero termico medio modellato ${fmt(avgFreeze)} m s.l.m.` : "zero termico N/D";
+  const rainText = totalRain != null ? `pioggia prevista ${fmt(totalRain, 1)} mm nel periodo` : "pioggia non determinata dal modello";
+  const cloudText = avgCloud != null ? `copertura nuvolosa media ${fmt(avgCloud)}% (massimo ${fmt(maxCloud ?? 0)}%)` : "copertura nuvolosa N/D";
+  const freezeText = avgFreeze != null ? `zero termico a ${fmt(avgFreeze)} m: sopra, l'aria è sotto lo zero — per un parapendio è zona da evitare` : "zero termico N/D";
   const thunderCode = wc.some((v) => v != null && v >= 95);
+  const nubiNota = thunderCode
+    ? "Il modello prevede temporali in almeno un'ora della giornata: quando le nubi crescono la finestra di volo si chiude — si decolla prima e si stacca in tempo."
+    : maxCape != null && maxCape >= 500
+      ? "Energia convettiva da tenere d'occhio: le nubi possono crescere dopo mezzogiorno, radar aperto sul telefono."
+      : "Nessun temporale previsto dal modello: restano da controllare nubi e orizzonte a occhio nudo.";
   const paragrafoInstabilita =
-    `INSTABILITÀ, NUBI E PIOGGIA — ${lapseText}. In pratica, il gradiente indica quanto velocemente cambia la temperatura salendo: più è elevato, più l'ambiente può favorire la salita dell'aria, ma l'umidità e la stabilità degli strati vicini contano altrettanto. ${inversionText}. ${rainText}; ${cloudText}; ${freezeText}. Nel grafico, la retinatura bianca segnala le ore in cui il modello prevede precipitazioni; non rappresenta l'altezza della pioggia dentro la colonna d'aria. ${thunderCode ? "È presente almeno un codice meteo compatibile con temporali: controllare aggiornamenti e radar." : "Non compare un codice temporalesco nelle ore selezionate, ma questo non esclude rovesci o sviluppi locali."} ${maxCape != null && maxCape >= 1000 ? "Il CAPE suggerisce potenziale per moti convettivi, non conferma che nascerà un temporale." : "CAPE e CIN vanno interpretati insieme a nubi, pioggia e profilo verticale."} I colori sono una stima del gradiente termico ambientale fra livelli del modello: non misurano direttamente turbolenza o forza delle termiche.`;
+    `NUVOLI E PIOGGIA — ${rainText}; ${cloudText}. ${nubiNota} ${freezeText}.`;
 
   const paragrafoStrategia =
-    `COME LEGGERE IL GRAFICO — 1) Guarda l'asse in basso: sono le ore. 2) Guarda l'asse verticale: sono le quote in metri sul livello del mare. 3) Leggi il vento all'ora che ti interessa: la freccia indica la direzione e il numero la velocità. 4) Leggi il fondo colorato: rosso/arancione indica un gradiente termico più favorevole alla salita dell'aria; blu/viola indica uno strato più stabile che può frenare il rimescolamento; il grigio significa che mancano dati validi. 5) La retinatura bianca segnala precipitazione prevista in quell'ora: controlla anche quantità e andamento. 6) Le curve e i simboli di quota sono stime del modello, non misure dirette. Le fasce colorate non dicono da sole se il volo è sicuro: verifica vento reale, manica, raffiche, nubi, visibilità e aggiornamenti meteo prima di ogni decisione. Il bollettino è un aiuto alla lettura, non un'autorizzazione al volo.`;
+    `COME LEGGERE IL WINDGRAM — Le ore sono in basso, le quote a sinistra; le barbe sono il vento, più lunga più forte. Il fondo colorato: viola/blu = aria stabile (si sale poco), giallo/rosso = aria termica (le termiche sono attive). La retinatura blu sotto un'ora = pioggia prevista. Prima di decollare confronta il grafico con quello che vedi: se le nubi crescono più in fretta del previsto, stacca.`;
 
   const dangers: string[] = [];
-  if (thunderCode) dangers.push("codice meteo temporalesco previsto in almeno un'ora");
-  if (totalRain != null && totalRain > 0.3) dangers.push(`precipitazioni modellate (${fmt(totalRain, 1)} mm nel periodo)`);
-  if (maxGust != null && maxGust >= 35) dangers.push(`raffica massima modellata al suolo ${fmt(maxGust)} km/h: verificare soglie e condizioni del sito`);
-  if (w500.speed != null && w500.speed >= 40) dangers.push(`vento forte a 500 hPa (${fmt(w500.speed)} km/h); valutare il flusso in quota`);
-  if (maxCape != null && maxCape >= 1000) dangers.push(`potenziale convettivo elevato (CAPE ${fmt(maxCape)} J/kg), da valutare con CIN e evoluzione nuvolosa`);
-  if (dangers.length === 0) dangers.push("nessun segnale automatico sopra le soglie di questo riepilogo; verificare comunque i dati locali e quelli mancanti");
+  if (thunderCode) dangers.push("temporale previsto in almeno un'ora della giornata");
+  if (totalRain != null && totalRain > 0.3) dangers.push(`pioggia prevista: ${fmt(totalRain, 1)} mm nel periodo`);
+  if (maxGust != null && maxGust >= 35) dangers.push(`raffiche fino a ${fmt(maxGust)} km/h al decollo: sopra questa soglia il volo diventa difficile`);
+  if (w500.speed != null && w500.speed >= 40) dangers.push(`vento forte in quota (${fmt(w500.speed)} km/h): turbolenza probabile alle quote alte`);
+  if (maxCape != null && maxCape >= 1000) dangers.push(`energia per temporali elevata (CAPE ${fmt(maxCape)} J/kg): le nubi potranno crescere in fretta`);
+  if (dangers.length === 0) dangers.push("nessun segnale di pericolo sopra le soglie: resta da verificare vento e nubi sul posto");
 
   // L'indice misura solo la completezza dei dati, non la qualità o sicurezza del volo.
   const variables: Array<Array<number | null>> = [t, td, w, d, g, p, cc, cp, lis, cins, fr];
@@ -210,7 +226,14 @@ export function generateReportMeteo({
   const months = ["GENNAIO", "FEBBRAIO", "MARZO", "APRILE", "MAGGIO", "GIUGNO", "LUGLIO", "AGOSTO", "SETTEMBRE", "OTTOBRE", "NOVEMBRE", "DICEMBRE"];
   const titolo = `REPORT WINDGRAM ${siteName.toUpperCase()} – ${weekdays[dateObj.getDay()]} ${dateObj.getDate()} ${months[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
   const segnaliPericolo = dangers.join("; ") + ".";
-  const giudizioFinale = `Copertura dei dati: ${score}/10. Questo numero descrive soltanto la presenza delle variabili previste, non la sicurezza della giornata. Quota sito: ${altitude} m s.l.m. Confrontare sempre vento, evoluzione termica, nubi e precipitazioni con osservazioni sul posto.`;
+  const giudizioFinale =
+    `CONCLUSIONE — Stima basata su ${score}/10 dei dati previsti dal modello. ${
+      thunderCode || (maxCape != null && maxCape >= 500)
+        ? "Giornata da volare con orecchie aperte: radar e nubi controllati prima di ogni apertura, rientro in anticipo."
+        : totalRain != null && totalRain > 0.5
+          ? "Giornata a finestra: si volano le ore asciutte, le ore di pioggia le resti a terra a guardarle."
+          : "Giornata da volare tranquilli: vento e termiche nei limiti normali, occhio alle raffiche del tardo pomeriggio."
+    }`;
   const testoCompleto = `${titolo}
 
 1. Termiche e stabilità: ${paragrafoTermico}

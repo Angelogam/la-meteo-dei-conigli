@@ -437,7 +437,14 @@ export function computeLocandinaData(input: LocandinaInput): LocandinaData {
   const hh = (n: number) => `${String(n).padStart(2, "0")}:00`;
   const termicheWindow = `${hh(inizio)} – ${hh(fine)}`;
   const tops = batch.map((b) => b.termiche?.top ?? null);
-  const topRealistico = nmax(tops);
+  /* QUOTA MASSIMA REALE PER IL PILOTA (coerenza dei dati scritti, 27/11):
+     un parapendio non scavalca il decollo + 1500 m né lo zero termico.
+     Senza questo tetto il modello scriveva "quote fino a 4000 m" per decolli
+     da 2000 m (es. Monte Vandalino: impossibile) — numeri che non tornano
+     con i dati reali. */
+  const zeroCap = flMax != null ? flMax - 100 : Infinity;
+  const topGrezzo = nmax(tops);
+  const topRealistico = topGrezzo != null ? Math.min(topGrezzo, elevation + 1500, zeroCap) : null;
   const quotaLo = topRealistico != null ? Math.round((topRealistico - 350) / 50) * 50 : null;
   const quotaHi = topRealistico != null ? Math.round((topRealistico + 100) / 50) * 50 : null;
   const termicheQuota = quotaLo != null && quotaHi != null ? `Quota ${quotaLo}–${quotaHi} m` : "Quota —";
@@ -461,14 +468,16 @@ export function computeLocandinaData(input: LocandinaInput): LocandinaData {
      ai livelli hPa) è disponibile, il vento a ogni quota è interpolato DAL
      MODELLO, non estrapolato. Senza sounding si ricade sulla stima. */
   const realSounding = input.sounding && input.sounding.source === "modello" && input.sounding.hours.length ? input.sounding : null;
-  const lvSet = new Set<number>([2000, 2500, 3500, 4000].filter((q) => q > elevation));
-  lvSet.add(elevation);
-  let filler = elevation + 500;
-  while (lvSet.size < 5 && filler < 6000) {
-    lvSet.add(filler);
-    filler += 500;
+  /* Le quote della tabella venti restano entro la quota utile del volo
+     (il top termico dichiarato, al più 3000 m): niente righe a 4000 m per un
+     decollo da 2000 m — i numeri scritti devono tornare con i dati reali. */
+  const windCap = Math.max(elevation + 500, Math.min(topRealistico != null ? topRealistico : elevation + 1000, 3000));
+  const stepWind = Math.max(100, Math.ceil((windCap - elevation) / 4 / 50) * 50);
+  const levels: number[] = [elevation];
+  for (let i = 1; i < 5; i++) {
+    const q = Math.min(windCap, Math.round((elevation + i * stepWind) / 50) * 50);
+    if (q > levels[levels.length - 1]) levels.push(q);
   }
-  const levels = Array.from(lvSet).sort((a, b) => a - b).slice(0, 5);
   let anyReal = false;
   const windRows: WindRow[] = levels.map((L) => {
     const real = realSounding ? windAtAltitudeFromSounding(realSounding, L, hours) : null;
@@ -507,7 +516,9 @@ export function computeLocandinaData(input: LocandinaInput): LocandinaData {
 
   /* --- rischio temporali / pioggia --- */
   const stormP = input.probabilities.storm;
-  const rischioTemporali = stormP < 5 ? "< 5%" : `${stormP}%`;
+  /* sotto il 10% si scrive "assenti": "BELLO" con accanto "temporali 5%" era
+     la contraddizione segnalata — qui il testo torna sempre coi dati */
+  const rischioTemporali = stormP < 10 ? "assenti" : `${stormP}%`;
   const rainP = input.probabilities.rain;
 
   /* --- finestra di volo --- */
@@ -576,7 +587,9 @@ export function computeLocandinaData(input: LocandinaInput): LocandinaData {
   const fasceTermiche: FasciaTermica[] = fasceDef.map(([label, from, to]) => {
     const fb = batch.filter((b) => b.ora >= from && b.ora < to);
     const liftF = avg(fb.map((b) => (b.termiche ? b.termiche.rateo : null)));
-    const topF = nmax(fb.map((b) => b.termiche?.top ?? null));
+    /* stessa quota max reale del resto del report (decollo+1500 m, sotto lo zero termico) */
+    const topGrezzoFascia = nmax(fb.map((b) => b.termiche?.top ?? null));
+    const topF = topGrezzoFascia != null ? Math.min(topGrezzoFascia, elevation + 1500, zeroCap) : null;
     const vh = hours.filter((h) => h.time.getHours() >= from && h.time.getHours() < to);
     const windF = avg(vh.map((h) => h.windSpeed));
     const quota = topF != null ? `${Math.round(topF / 50) * 50 > 999 ? (Math.round(topF / 50) * 50).toLocaleString("it-IT") : Math.round(topF / 50) * 50} m` : "—";
@@ -612,29 +625,32 @@ export function computeLocandinaData(input: LocandinaInput): LocandinaData {
           ? "Cross difficile: volo locale allungato lungo i versanti"
           : "Volo locale consigliato: energia insufficiente per il cross";
 
-  /* --- verdetto «se piove o se dà bello» --- */
+  /* --- verdetto «se piove o se dà bello» (27/11: il verdetto deve tornare
+       SEMPRE coi numeri a fianco — niente "BELLO" con temporali in vista) --- */
   const rainMaxH = nmax(hours.map((h) => h.precipitationProbability)) ?? 0;
   const precipSum = hours.reduce((s, h) => s + (h.precipitation ?? 0), 0);
   let tempo: LocandinaData["tempo"];
   if (rainMaxH >= 45 || precipSum >= 3) {
     tempo = rainMaxH >= 65 || precipSum >= 6
-      ? { verdict: "PIOVE", sub: "Pioggia probabile: finestre brevi, decollo sconsigliato nelle ore di pioggia", icon: "rain" }
-      : { verdict: "PIOVE", sub: `Rischio pioggia ${Math.round(rainMaxH)}%: tieni d'occhio le raffiche da cumuli`, icon: "rain" };
+      ? { verdict: "PIOVE", sub: "Pioggia probabile: si vola solo tra le finestre asciutte, decollo sconsigliato sotto la pioggia", icon: "rain" }
+      : { verdict: "PIOVE", sub: `Rischio pioggia ${Math.round(rainMaxH)}%: decolla solo con la nuvola lontana e stacca alla prima goccia`, icon: "rain" };
+  } else if (stormP >= 25 || capeMaxVal >= 1500) {
+    tempo = { verdict: "INCERTO", sub: "Cielo variabile: possibili celle di temporale di pomeriggio — vola la mattina e rientra in tempo", icon: "cloud" };
   } else if (rainMaxH >= 20 || cloudAvg >= 60) {
-    tempo = { verdict: "INCERTO", sub: `Pochi passaggi nuvolosi, pioggia improbabile (${Math.round(rainMaxH)}%)`, icon: "cloud" };
+    tempo = { verdict: "INCERTO", sub: "Qualche passaggio nuvoloso, pioggia poco probabile: controlla le nubi prima di ogni decollo", icon: "cloud" };
   } else {
-    tempo = { verdict: "BELLO", sub: "Cielo sereno, niente pioggia: giornata asciutta", icon: "sun" };
+    tempo = { verdict: "BELLO", sub: "Cielo sereno e asciutto, nessun temporale in vista: giornata da volare", icon: "sun" };
   }
 
-  /* --- l'aria in parole semplici (sostituisce CAPE / Lifted Index sulla locandina) --- */
+  /* --- l'aria in parole semplici (stesse soglie del verdetto: frasi che tornano) --- */
   const ariaPlain: string =
     capeMaxVal >= 300 || stormP >= 30
-      ? "Aria umida ed energica: cumuli grossi, possibili rovesci"
-      : capeMaxVal >= 80
-        ? "Aria umida: cumuli di buona tornata, nessun temporale previsto"
+      ? "Aria umida e carica: le nubi possono crescere e dare rovesci o temporali"
+      : stormP >= 15
+        ? "Aria umida: qualche cumulo può ingrossarsi di pomeriggio, occhio all'orizzonte"
         : rainP < 20
           ? "Aria secca e stabile: nessuna pioggia in vista"
-          : "Aria con qualche passaggio, pioggia lontana dal decollo";
+          : "Qualche passaggio nuvoloso, pioggia lontana dal decollo";
 
   /* --- probabilità di pioggia per fascia oraria (grafico retro) --- */
   const rainBars: Array<{ ora: string; p: number }> = hours
@@ -909,11 +925,17 @@ export function computeWindgram(input: LocandinaInput, hours: MeteoHourly[], ele
     };
   });
   const rain = cols.map((c, h) => ({ h, mm: meteoByHour.get(c.hour)?.precipitation ?? 0 }));
-  const thermalTop: Array<number | null> = cols.map((c) => {
+  const thermalTop: Array<number | null> = cols.map((c, h) => {
     const m = meteoByHour.get(c.hour);
     if (!m) return null;
-    const b = calcolaTermicheBatch([m as unknown as HourData], elevation)[0];
-    return b?.termiche?.top ?? null;
+    const raw = calcolaTermicheBatch([m as unknown as HourData], elevation)[0]?.termiche?.top ?? null;
+    if (raw == null) return null;
+    /* stessa quota max reale della locandina: mai sopra decollo+1500 m né oltre
+       lo zero termico dell'ora — la curva viola del grafico torna col testo */
+    let cap = siteAlt + 1500;
+    const z = zero[h];
+    if (z != null && z > siteAlt + 300) cap = Math.min(cap, z - 50);
+    return Math.round(Math.min(raw, cap) / 50) * 50;
   });
 
   return {
@@ -1022,6 +1044,23 @@ async function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+/** Sfondo di riserva (sfumata blu) se la foto reale non si carica: la locandina
+ *  va comunque generata — mai un errore di asset che blocca il servizio report. */
+function solidGradient(w: number, h: number, from: string, to: string): string {
+  if (typeof document === "undefined") return "";
+  const cnv = document.createElement("canvas");
+  cnv.width = w;
+  cnv.height = h;
+  const ctx = cnv.getContext("2d");
+  if (!ctx) return "";
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, from);
+  g.addColorStop(1, to);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+  return cnv.toDataURL("image/jpeg", 0.85);
+}
+
 async function imageToJpegDataUrl(url: string, maxW: number, quality = 0.82): Promise<string> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`fetch ${url}: ${res.status}`);
@@ -1091,10 +1130,14 @@ export async function loadLocandinaAssets(): Promise<{ fonts: LocandinaFonts | n
     ASSET_CACHE.fonts = null;
   }
   /* Foto REALI prese online (nessun parapendio disegnato: la foto è protagonista,
-     come sui poster dei siti di volo). Fonti: Unsplash, Explore Savoie. */
+     come sui poster dei siti di volo). Fonti: Unsplash, Explore Savoie.
+     Se la foto non si carica si usano gli sfondi di riserva: il servizio report
+     non deve mai bloccarsi su un asset. */
   const [bg, valley] = await Promise.all([
-    imageToJpegDataUrl("/locandine/foto/parapendio-verde.jpg", 2400, 0.86),
-    imageToJpegDataUrl("/locandine/foto/parapendio-quota.jpg", 1600, 0.84),
+    imageToJpegDataUrl("/locandine/foto/parapendio-verde.jpg", 2400, 0.86)
+      .catch(() => solidGradient(2400, 3400, "#123B6D", "#4a6a95")),
+    imageToJpegDataUrl("/locandine/foto/parapendio-quota.jpg", 1600, 0.84)
+      .catch(() => solidGradient(1600, 2286, "#0E2A52", "#33507a")),
   ]);
   ASSET_CACHE.bg = bg;
   ASSET_CACHE.valley = valley;
@@ -1935,8 +1978,9 @@ export async function generateLocandinaRender(input: LocandinaInput, type: "png"
 }
 
 /** Genera entrambe le pagine (locandina + informazioni del volo) per il PDF A4.
- *  Default 2480 px di larghezza = 300 DPI sulla pagina A4 (qualità di stampa). */
-export async function generateLocandinaPages(input: LocandinaInput, outWidth = 2480): Promise<{ locandina: Blob; informazioni: Blob }> {
+ *  Default 3200 px di larghezza ≈ 380 DPI sulla pagina A4: file HD leggibili
+ *  (27/11: su richiesta del proprietario la qualità è salita da 300 DPI). */
+export async function generateLocandinaPages(input: LocandinaInput, outWidth = 3200): Promise<{ locandina: Blob; informazioni: Blob }> {
   const ctx = await prepare(input);
   const [locandina, informazioni] = await Promise.all([
     renderPage(ctx, buildLocandinaSVG, "jpg", outWidth),
@@ -1955,7 +1999,8 @@ async function prepare(input: LocandinaInput): Promise<PageAssets> {
 
 async function renderPage(ctx: PageAssets, builder: PageBuilder, type: "png" | "jpg", outWidth: number): Promise<{ blob: Blob; width: number; height: number }> {
   const { svg, width, height } = builder(ctx);
-  const quality = type === "jpg" ? 0.93 : undefined;
+  /* 0.95: file HD leggibili (27/11: 0.93 dava immagini «basse» su stampa/zoom) */
+  const quality = type === "jpg" ? 0.95 : undefined;
   const blob = await rasterize(svg, width, height, outWidth, type, quality);
   return { blob, width, height };
 }
@@ -1978,7 +2023,7 @@ export async function combineLocandinaPages(
   top: Blob,
   bottom: Blob,
   type: "image/png" | "image/jpeg" = "image/jpeg",
-  quality = 0.93,
+  quality = 0.95,
 ): Promise<Blob> {
   const attempt = async (maxArea: number | null): Promise<Blob> => {
     const [a, b] = await Promise.all([createImageBitmap(top), createImageBitmap(bottom)]);

@@ -48,16 +48,16 @@ export function generaReportBreve(a: ForecastAnalysis): ReportBreve {
   const verdetto = `${a.semaforo} · indice ${a.verdictScore}/10 · volabile ${p.flyable}%`;
 
   let motivo: string;
-  if (p.storm >= 40) motivo = "Rischio temporali: la convettiva chiude il pomeriggio.";
-  else if (p.rain >= 55) motivo = "Pioggia e nuvolosità spessa ammortizzano le termiche.";
-  else if (p.wind < 50) motivo = "Vento irregolare o troppo forte sulla montagna.";
-  else if (p.thermal >= 60 && p.wind >= 60) motivo = "Termiche buone e vento gestibile sul decollo.";
-  else motivo = "Condizioni medie: nessun fattore decisivo, tutto si decide al decollo.";
+  if (p.storm >= 40) motivo = "Rischio temporali di pomeriggio: le nubi in crescita chiudono la finestra di volo.";
+  else if (p.rain >= 55) motivo = "Pioggia probabile: nubi piatte che tolgono l'aria che sale.";
+  else if (p.wind < 50) motivo = "Vento forte o irregolare sul decollo: difficile stare in volo.";
+  else if (p.thermal >= 60 && p.wind >= 60) motivo = "Termiche buone e vento gestibile sul decollo: giornata da volare.";
+  else motivo = "Giornata media: niente decisivo a favore o contro, si decide a terra.";
 
   let attenzione: string;
-  if (p.storm >= 40) attenzione = "Guarda il radar prima di lanciarti e stacca presto.";
-  else if (p.wind < 65) attenzione = "Raffiche in aumento col picco termico: verifica a terra.";
-  else if (p.rain >= 45) attenzione = "Rovesci possibili: tieni d'occhio il radar pioggia.";
+  if (p.storm >= 40) attenzione = "Controlla il radar prima di ogni apertura e stacca presto.";
+  else if (p.wind < 65) attenzione = "Raffiche in aumento col caldo: verifica tutto a terra prima di aprire.";
+  else if (p.rain >= 45) attenzione = "Rovesci possibili: controlla il radar e stacca prima della pioggia.";
   else attenzione = "Nessun allarme: resta attento alle raffiche al rientro.";
 
   const azione =
@@ -168,31 +168,42 @@ export function generateForecast(
   const rainText = `${rainProbability}%`;
   const stormText = `${stormProbability}%`;
 
-  const report = `La giornata su ${siteName} si presenterà ${
-    flyableProbability >= 70 ? "in generale favorevole" : flyableProbability >= 45 ? "mista ma ancora valutabile" : "compromessa"
-  } per il volo libero. Il riscaldamento del terreno favorirà ${thermalsText} durante la tarda mattina e il primo pomeriggio, con una dinamica convettiva che consentirà ${
-    thermalProbability >= 55 ? "salite progressive e ben organizzate" : "ascendenze più irregolari e meno profonde"
-  }. La circolazione di fondo appare ${
-    favorableWindProbability >= 65 ? "in linea con un profilo utile al decollo" : "discontinua e da monitorare in quota"
-  }, mentre la copertura nuvolosa e le precipitazioni restano i fattori principali da tenere sotto controllo. ${
-    rainProbability < 30
-      ? "Il quadro sembra relativamente stabile, con visibilità buona e rischio di pioggia basso."
-      : rainProbability < 55
-        ? "Un lieve aumento della variabilità convettiva rende opportuno un controllo attento del profilo tra mezzogiorno e pomeriggio."
-        : "Il rischio precipitativo e la turbolenza convettiva potrebbero ridurre sensibilmente la finestra di volo."
-  } In sintesi, ${
-    semaforo === "GO"
-      ? "la finestra di volo appare positiva e adatta all’attività di decollo con attenzione alla gestione del vento in quota."
-      : semaforo === "ATTENZIONE"
-        ? "la giornata merita un monitoraggio costante e una valutazione del decollo in base alla relativa finestra di salita."
-        : "le condizioni non sono adeguate per un esordio sicuro e conviene posticipare o scegliere una alternativa."
-  }`;
+  /* Testo del report in italiano semplice da pilota (27/11): frasi corte,
+     terminologia dei siti di previsioni per il volo libero, e ogni numero
+     citato è lo stesso che la card mostra (coerenza dati/testo). */
+  const maxGustVolo = maxValue(gusts);
+  const statoGiornata =
+    flyableProbability >= 70 ? "è una buona giornata per il volo"
+    : flyableProbability >= 45 ? "è una giornata da volare con occhio: si decide a terra"
+    : "non è una giornata da volo";
+  const statoTermiche =
+    thermalProbability >= 75 ? "dopo mezzogiorno le termiche si attivano bene: aria che sale sui versanti soleggiati"
+    : thermalProbability >= 50 ? "le termiche arrivano a intermittenza: si sale dove il sole scalda, poi si scende"
+    : "le termiche sono deboli: si resta bassi, vicino al decollo";
+  const statoVento =
+    favorableWindProbability >= 70
+      ? `il vento è gestibile: media ${Math.round(windAvg)} km/h, raffiche fino a ${Math.round(maxGustVolo)} km/h`
+      : favorableWindProbability >= 50
+        ? `vento da sorvegliare: media ${Math.round(windAvg)} km/h, raffiche fino a ${Math.round(maxGustVolo)} km/h`
+        : `vento forte per un decollo a parapendio: raffiche fino a ${Math.round(maxGustVolo)} km/h`;
+  const statoRischi =
+    stormProbability >= 40 ? `rischio di temporali alto (${stormProbability}%): se si vola, si vola la mattina e si stacca presto`
+    : stormProbability >= 15 ? `occhio alle nubi in crescita dopo mezzogiorno (temporali ${stormProbability}%)`
+    : rainProbability >= 45 ? `pioggia probabile (${rainProbability}%): le finestre di volo restano corte`
+    : "niente pioggia né temporali in vista: giornata asciutta";
+  const consiglio =
+    semaforo === "GO" ? "Decolla nella finestra migliore e stacca quando le raffiche cominciano a crescere."
+    : semaforo === "ATTENZIONE" ? "Verifica a terra vento e nubi prima di ogni apertura e tieni pronto il rientro."
+    : "Resta a terra: oggi non vale il rischio.";
+  const report = `A ${siteName} la giornata ${statoGiornata}. ${statoTermiche}. ${statoVento}. ${statoRischi}. ${consiglio}`;
 
+  /* Finestre orarie: frasi corte e chiare (vanno usate anche nel messaggio
+     WhatsApp: niente periodi tecnici qui). */
   const windows = {
-    morning: `Mattina: ${current?.temperature != null ? `temperatura ${current.temperature.toFixed(1)}°C` : "stabilità iniziale"}; possibili ascendenze ancora leggere e vento in fase di riattivazione.`,
-    midday: `Mezzogiorno: ${thermalProbability >= 60 ? "massima energia termica" : "incremento attenuato"}; controllo del vento in quota e della base nuvolosa.`,
-    afternoon: `Pomeriggio: ${stormProbability < 35 ? "migliore finestra di volo" : "rischio convettivo più marcato"}; valutare la stabilità prima di decollare.`,
-    evening: `Sera: graduale attenuazione del riscaldamento terreno; eventuale fuga dei venti e calo della quota di salita.`,
+    morning: `Mattina: ${thermalProbability >= 50 ? "primo calore sui versanti, aria che sale debole" : "volo di valle: le termiche non sono ancora attive"}.`,
+    midday: `Mezzogiorno: ${thermalProbability >= 60 ? "termiche al massimo, la finestra migliore" : "termiche deboli, volo corto"}${stormProbability >= 15 ? ", occhio alle nubi in crescita" : ""}.`,
+    afternoon: `Pomeriggio: ${stormProbability >= 35 ? "rischio temporali: rientro consigliato" : "finestra ancora valida"}${gustAvg >= 30 ? ", raffiche in aumento" : ""}.`,
+    evening: "Sera: le termiche spariscono, torna la brezza di valle.",
   };
 
   return {

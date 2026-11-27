@@ -238,7 +238,7 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
       setGenerated(true);
       onGenerate?.(next);
       await waitForWindgram();
-      const pages = await generateLocandinaPages(buildInputRef.current(), 2480);
+      const pages = await generateLocandinaPages(buildInputRef.current(), 3200);
       pagesCache.current = { front: pages.locandina, back: pages.informazioni };
       setPreviewFront((old) => {
         if (old) URL.revokeObjectURL(old.url);
@@ -262,7 +262,7 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
   const getPages = async (): Promise<{ front: Blob; back: Blob }> => {
     if (pagesCache.current) return pagesCache.current;
     await waitForWindgram();
-    const pages = await generateLocandinaPages(buildInputRef.current(), 2480);
+    const pages = await generateLocandinaPages(buildInputRef.current(), 3200);
     pagesCache.current = { front: pages.locandina, back: pages.informazioni };
     setPreviewFront((old) => {
       if (old) URL.revokeObjectURL(old.url);
@@ -283,15 +283,15 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
       if (type === "pdf") {
         const pdf = await jpegsToPdfBlob([front, back]);
         triggerDownload(pdf, locandinaFilename(siteName, dayDate, "pdf"));
-        setShareHint("PDF A4 scaricato (300 DPI): 2 pagine — fronte (venti reali in quota) + retro (report e windgram).");
+        setShareHint("PDF A4 scaricato in alta definizione (≈380 DPI): 2 pagine — fronte (venti reali in quota) + retro (report e windgram).");
       } else {
         const mime = type === "png" ? "image/png" : "image/jpeg";
-        const combined = await combineLocandinaPages(front, back, mime);
+        const combined = await combineLocandinaPages(front, back, mime, 0.95);
         triggerDownload(combined, locandinaFilename(siteName, dayDate, `report.${type}`));
         setShareHint(
           type === "png"
-            ? "PNG scaricato: le 2 pagine A4 del report in un'unica immagine ad alta definizione (300 DPI)."
-            : "JPG scaricato: le 2 pagine A4 del report in un'unica immagine ad alta definizione (300 DPI).",
+            ? "PNG scaricato in alta definizione (≈380 DPI, senza perdita): le 2 pagine A4 del report in un'unica immagine."
+            : "JPG scaricato in alta definizione (≈380 DPI): le 2 pagine A4 del report in un'unica immagine.",
         );
       }
     } catch (err) {
@@ -311,9 +311,12 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
     return () => window.removeEventListener("meteo-dei-conigli:export-report", handler);
   }, []);
 
-  /* Condivisione WhatsApp: su mobile usa la Web Share API nativa con il file
-     (WhatsApp compare tra i target); su desktop scarica il JPG e apre
-     WhatsApp Web con il testo già pronto da incollare. */
+  /* Condivisione WhatsApp (27/11: prima la condivisione NELL'APP, il download
+     solo quando il browser non sa condividere file):
+     1) Web Share con il file → compare WhatsApp (e altre app) nella share sheet;
+     2) Web Share solo testo → il testo va nell'app, l'immagine HD si allega
+        dalla galleria (viene scaricata);
+     3) desktop (niente Web Share) → scarica l'immagine e apre la chat con il testo. */
   const handleWhatsApp = async () => {
     setBusy("wa");
     setShareHint(null);
@@ -322,25 +325,34 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
       const combined = await combineLocandinaPages(front, back, "image/jpeg");
       const filename = locandinaFilename(siteName, dayDate, "report.jpg");
       const file = new File([combined], filename, { type: "image/jpeg" });
-      const d = active;
       const dayLabel = dayDate.toLocaleDateString("it-IT", { day: "2-digit", month: "long", year: "numeric" });
+      /* testo corto e coerente: le stesse righe della SINTESI PILOTA della card */
       const text =
-        `🪂 Locandina meteo volo libero — ${siteName}\n` +
-        `📅 ${dayLabel}\n` +
-        `🚦 ${d.semaforo} · Finestra migliore ${d.windows.midday}\n` +
-        `💨 Probabilità volabile ${d.probabilities.flyable}%\n` +
+        `🪂 ${siteName} — ${dayLabel}\n` +
+        `🚦 ${breve.verdetto}\n` +
+        `✅ ${breve.motivo}\n` +
+        `⚠️ ${breve.attenzione}\n` +
+        `👉 ${breve.azione}\n` +
         `📍 la-meteo-dei-conigli.vercel.app`;
-      const shareData = { files: [file], title: `Locandina meteo — ${siteName}`, text };
-      const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
-      if (typeof navigator.share === "function" && nav.canShare?.(shareData)) {
-        await navigator.share(shareData);
-        setShareHint("Condiviso! Se WhatsApp non era aperto, scegli l'app dalla finestra di condivisione.");
-      } else {
-        triggerDownload(combined, filename);
-        /* api.whatsapp.com direttamente: wa.me corrompe le emoji nel redirect (U+FFFD). */
-        window.open(`https://api.whatsapp.com/send/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
-        setShareHint("Report JPG scaricato (2 pagine in un'immagine): su computer WhatsApp non riceve file automaticamente — allegalo alla chat che si è aperta.");
+      const withFile: ShareData = { files: [file], title: `Locandina meteo — ${siteName}`, text };
+      const withText: ShareData = { title: `Locandina meteo — ${siteName}`, text };
+      const nav = navigator as Navigator & { canShare?: (data?: ShareData) => boolean };
+      if (typeof navigator.share === "function" && nav.canShare?.(withFile)) {
+        await navigator.share(withFile);
+        setShareHint("Condiviso! Nella finestra di condivisione scegli WhatsApp (o un'altra app).");
+        return;
       }
+      if (typeof navigator.share === "function" && nav.canShare?.(withText)) {
+        await navigator.share(withText);
+        triggerDownload(combined, filename);
+        setShareHint("Testo condiviso nell'app: l'immagine HD è scaricata, allegala dalla galleria alla chat.");
+        return;
+      }
+      /* desktop: la Web Share API con file non esiste → scarica e apri la chat */
+      triggerDownload(combined, filename);
+      /* api.whatsapp.com direttamente: wa.me corrompe le emoji nel redirect (U+FFFD). */
+      window.open(`https://api.whatsapp.com/send/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+      setShareHint("Sul computer il browser non allega file a WhatsApp: immagine HD scaricata e chat aperta col testo pronto da incollare.");
     } catch (err) {
       if ((err as DOMException)?.name === "AbortError") {
         setShareHint(null);
