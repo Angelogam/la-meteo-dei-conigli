@@ -8,7 +8,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, FileText, Loader2, MessageCircle, RefreshCw } from "lucide-react";
-import { generateForecast } from "@/utils/ForecastAnalyzer";
+import { generateForecast, generaReportBreve } from "@/utils/ForecastAnalyzer";
 import { generateReportMeteo } from "@/utils/generateReportMeteo";
 import {
   combineLocandinaPages,
@@ -186,7 +186,10 @@ export default function ReportGiornata({
   const buildInputRef = useRef(buildInput);
   buildInputRef.current = buildInput;
 
-  /* --- cache per (decolo, giorno): rientrare nella scheda non rigenera --- */
+  /* --- cache per (decolo, giorno): rientrare nella scheda non rigenera ---
+     La versione rende invalida la cache se il codice di generazione cambia
+     (niente più pagine vecchie "con i testi vecchi" dopo un aggiornamento). */
+  const CACHE_V = 3;
   const cacheRef = useRef<Map<string, { front: Blob; back: Blob }>>(new Map());
   const urlsRef = useRef<{ front: string; back: string } | null>(null);
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -217,7 +220,7 @@ export default function ReportGiornata({
     generatingRef.current = true;
     setStatus("working");
     try {
-      const key = `${siteName}-${selectedDay}`;
+      const key = `${CACHE_V}|${siteName}-${selectedDay}`;
       const cached = cacheRef.current.get(key);
       if (cached) {
         showPages(cached.front, cached.back);
@@ -225,7 +228,8 @@ export default function ReportGiornata({
         return;
       }
       await waitForWindgram();
-      const out = await generateLocandinaPages(buildInputRef.current(), 1400);
+      /* anteprima a 2480 px: prima a 1400 px risultava sfocata (27/11) */
+      const out = await generateLocandinaPages(buildInputRef.current(), 2480);
       cacheRef.current.set(key, { front: out.locandina, back: out.informazioni });
       showPages(out.locandina, out.informazioni);
       setStatus("ready");
@@ -277,20 +281,34 @@ export default function ReportGiornata({
   const dayLabel = dayDate.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase());
 
   /* ── ESPORTAZIONI DIRETTE DALLA CARD: PDF · PNG · JPG · WhatsApp ──
-     Riutilizzano la cache delle pagine già generate; se mancano le
-     rigenerano a 2480px (300 DPI). WhatsApp: Web Share API con il file
-     dove disponibile, altrimenti JPG scaricato + WhatsApp con il testo pronto. */
+     Pagine sempre a 3200 px (≈380 DPI, alta definizione). WhatsApp (27/11):
+     1) Web Share con il file → compare WhatsApp nella share sheet;
+     2) Web Share solo testo → testo nell'app + immagine scaricata;
+     3) desktop (niente Web Share) → la chat si apre SUBITO al clic (prima
+     delle attese async, così il browser non blocca la finestra) e il file HD
+     viene scaricato per essere allegato alla chat. */
   const [exportBusy, setExportBusy] = useState<ExportKind | null>(null);
   const [exportHint, setExportHint] = useState<string | null>(null);
 
+  /* L'export genera sempre le pagine a 3200 px (≈380 DPI, alta definizione):
+     si rigenera e non si riusa l'anteprima da 2480 px. */
   const getPagesForExport = async (): Promise<{ front: Blob; back: Blob }> => {
-    const key = `${siteName}-${selectedDay}`;
-    const cached = cacheRef.current.get(key);
-    if (cached) return cached;
     await waitForWindgram();
-    const out = await generateLocandinaPages(buildInputRef.current(), 2480);
-    cacheRef.current.set(key, { front: out.locandina, back: out.informazioni });
+    const out = await generateLocandinaPages(buildInputRef.current(), 3200);
     return { front: out.locandina, back: out.informazioni };
+  };
+
+  /* Testo del messaggio: corto e coerente, stesse righe della sintesi pilota. */
+  const buildWaText = () => {
+    const b = generaReportBreve(computed);
+    return (
+      `🪂 ${siteName} — ${dayLabel}\n` +
+      `🚦 ${b.verdetto}\n` +
+      `✅ ${b.motivo}\n` +
+      `⚠️ ${b.attenzione}\n` +
+      `👉 ${b.azione}\n` +
+      `📍 la-meteo-dei-conigli.vercel.app`
+    );
   };
 
   const handleExport = async (kind: ExportKind) => {
@@ -298,39 +316,46 @@ export default function ReportGiornata({
     setExportBusy(kind);
     setExportHint(null);
     try {
+      /* Percorso desktop (niente Web Share): la chat si apre QUI, nella stessa
+         azione del clic — se la apri dopo le attese async il browser la blocca
+         e il tasto non sembra collegato a WhatsApp. */
+      if (kind === "wa") {
+        const hasShare = typeof navigator.share === "function";
+        const canShareText = hasShare && (navigator as Navigator & { canShare?: (d?: ShareData) => boolean }).canShare?.({ text: "test" });
+        if (!hasShare || !canShareText) openWhatsAppLink(buildWaText());
+      }
       const { front, back } = await getPagesForExport();
       if (kind === "wa") {
         const combined = await combineLocandinaPages(front, back, "image/jpeg");
         const filename = locandinaFilename(siteName, dayDate, "report.jpg");
         const file = new File([combined], filename, { type: "image/jpeg" });
-        const d = computed;
-        const text =
-          `🪂 Report meteo volo libero — ${siteName}\n` +
-          `📅 ${dayLabel}\n` +
-          `🚦 ${d?.semaforo ?? ""} · Probabilità volabile ${d?.probabilities?.flyable ?? "n/d"}%\n` +
-          `📍 la-meteo-dei-conigli.vercel.app`;
-        const shareData = { files: [file], title: `Report meteo — ${siteName}`, text };
-        const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
-        if (typeof navigator.share === "function" && nav.canShare?.(shareData)) {
-          await navigator.share(shareData);
-          setExportHint("Condiviso! Se WhatsApp non si è aperto, scegli l'app dalla finestra di condivisione.");
-        } else {
-          triggerDownload(combined, filename);
-          /* api.whatsapp.com direttamente: wa.me decodifica la query come Latin-1
-             nel redirect e trasforma le emoji in U+FFFD («� Report meteo…»). */
-          window.open(`https://api.whatsapp.com/send/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
-          setExportHint("Report JPG scaricato: su computer allegalo alla chat WhatsApp che si è aperta.");
+        const text = buildWaText();
+        const withFile: ShareData = { files: [file], title: `Report meteo — ${siteName}`, text };
+        const withText: ShareData = { title: `Report meteo — ${siteName}`, text };
+        const nav = navigator as Navigator & { canShare?: (d?: ShareData) => boolean };
+        if (typeof navigator.share === "function" && nav.canShare?.(withFile)) {
+          await navigator.share(withFile);
+          setExportHint("Condiviso! Nella finestra di condivisione scegli WhatsApp (o un'altra app).");
+          return;
         }
+        if (typeof navigator.share === "function" && nav.canShare?.(withText)) {
+          await navigator.share(withText);
+          triggerDownload(combined, filename);
+          setExportHint("Testo condiviso nell'app: l'immagine HD è scaricata, allegala dalla galleria alla chat.");
+          return;
+        }
+        triggerDownload(combined, filename);
+        setExportHint("Immagine HD scaricata e chat già aperta con il testo pronto: allega l'immagine alla chat WhatsApp.");
         return;
       }
       if (kind === "pdf") {
         const pdf = await jpegsToPdfBlob([front, back]);
         triggerDownload(pdf, locandinaFilename(siteName, dayDate, "pdf"));
-        setExportHint("PDF A4 (300 DPI) scaricato: fronte venti in quota + retro analisi e windgram.");
+        setExportHint("PDF A4 in alta definizione (≈380 DPI) scaricato: fronte venti in quota + retro analisi e windgram.");
       } else {
         const combined = await combineLocandinaPages(front, back, kind === "png" ? "image/png" : "image/jpeg");
         triggerDownload(combined, locandinaFilename(siteName, dayDate, `report.${kind}`));
-        setExportHint(kind === "png" ? "PNG scaricato: le 2 pagine A4 in un'unica immagine (300 DPI)." : "JPG scaricato: le 2 pagine A4 in un'unica immagine (300 DPI).");
+        setExportHint(kind === "png" ? "PNG scaricato in alta definizione (≈380 DPI, senza perdita): le 2 pagine A4 in un'unica immagine." : "JPG scaricato in alta definizione (≈380 DPI): le 2 pagine A4 in un'unica immagine.");
       }
     } catch (err) {
       if ((err as DOMException)?.name === "AbortError") setExportHint(null);
@@ -477,4 +502,17 @@ function triggerDownload(blob: Blob, filename: string) {
   link.click();
   document.body.removeChild(link);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+
+function openWhatsAppLink(text: string) {
+  if (typeof document === "undefined") return;
+  /* api.whatsapp.com direttamente: wa.me corrompe le emoji nel redirect (U+FFFD). */
+  const a = document.createElement("a");
+  a.href = `https://api.whatsapp.com/send/?text=${encodeURIComponent(text)}`;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
 }

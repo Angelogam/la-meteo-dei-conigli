@@ -36,7 +36,9 @@ interface PosterWindgramProps {
  * Disegna prima il colore del pannello del sito, così l'immagine è
  * identica a come appare la carta sulla pagina (fondo grigio perla).
  */
-async function rasterizeSvgToDataUrl(svg: SVGSVGElement, scale = 2): Promise<string> {
+/* 27/11: scala 3× (3600×3120 px) — sul poster il grafico doveva sembrare
+   "basso" a zoom; con 3600 px di larghezza resta nitido anche stampato. */
+async function rasterizeSvgToDataUrl(svg: SVGSVGElement, scale = 3): Promise<string> {
   const clone = svg.cloneNode(true) as SVGSVGElement;
   clone.removeAttribute("class");
   clone.removeAttribute("style");

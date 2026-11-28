@@ -548,11 +548,13 @@ export function computeLocandinaData(input: LocandinaInput): LocandinaData {
   const cloudAvg = avg(hours.map((h) => h.cloudCover)) ?? 0;
   let summary: string;
   if (semaforo === "GO") {
-    summary = capeMaxVal >= 80 && stormP < 20 && cloudAvg < 65 ? "Volo Locale e Termiche Pulite" : "Buone Condizioni per il Volo Libero";
+    summary = capeMaxVal >= 80 && stormP < 20 && cloudAvg < 65
+      ? "Bella giornata di volo: termiche vive e cielo pulito"
+      : "Giornata da volare: condizioni favorevoli";
   } else if (semaforo === "ATTENZIONE") {
-    summary = "Condizioni Utilizzabili con Cautela";
+    summary = "Giornata da volare con occhio: si decide a terra";
   } else {
-    summary = "Giornata Sconsigliata per il Volo";
+    summary = "Non giornata da volare: meglio rimandare";
   }
 
   /* --- dati operativi pagina 2 --- */
@@ -1133,11 +1135,13 @@ export async function loadLocandinaAssets(): Promise<{ fonts: LocandinaFonts | n
      come sui poster dei siti di volo). Fonti: Unsplash, Explore Savoie.
      Se la foto non si carica si usano gli sfondi di riserva: il servizio report
      non deve mai bloccarsi su un asset. */
+  /* Le foto devono stare alla risoluzione della PAGINA (3200 px) e non al
+     ribasso: 2400 px su un canvas da 3200 = sfondo sfocato (27/11) */
   const [bg, valley] = await Promise.all([
-    imageToJpegDataUrl("/locandine/foto/parapendio-verde.jpg", 2400, 0.86)
-      .catch(() => solidGradient(2400, 3400, "#123B6D", "#4a6a95")),
-    imageToJpegDataUrl("/locandine/foto/parapendio-quota.jpg", 1600, 0.84)
-      .catch(() => solidGradient(1600, 2286, "#0E2A52", "#33507a")),
+    imageToJpegDataUrl("/locandine/foto/parapendio-verde.jpg", 3200, 0.9)
+      .catch(() => solidGradient(3200, 4527, "#123B6D", "#4a6a95")),
+    imageToJpegDataUrl("/locandine/foto/parapendio-quota.jpg", 2200, 0.9)
+      .catch(() => solidGradient(2200, 3121, "#0E2A52", "#33507a")),
   ]);
   ASSET_CACHE.bg = bg;
   ASSET_CACHE.valley = valley;
@@ -1765,7 +1769,9 @@ export function buildFlightInfoSVG(a: PageAssets): { svg: string; width: number;
 
   /* ============ ANALISI DELLA GIORNATA + TERMICHE PER FASCIA ============ */
   const py = 292;
-  const ph = 316;
+  /* pannello allargato (27/11): le sezioni del report hanno spazio fino a
+     3 righe senza essere troncate con "…" — prima tagliavano a metà frase */
+  const ph = 336;
   const lw = 560;
   const rxc = PAD + lw + 20;
   const rw = PAGE_W - PAD - rxc;
@@ -1778,22 +1784,22 @@ export function buildFlightInfoSVG(a: PageAssets): { svg: string; width: number;
     out.push(`<text x="${PAD + 26}" y="${py + 38}" font-family="${MONT}" font-weight="800" font-size="21" letter-spacing="2" fill="${K.blueSolid}">L'ANALISI DELLA GIORNATA</text>`);
     const sec = (label: string, text: string, maxLines: number, labelColor: string, yStart: number): number => {
       let yy = yStart;
-      out.push(`<text x="${PAD + 26}" y="${yy}" font-family="${MONT}" font-weight="800" font-size="13" letter-spacing="1.4" fill="${labelColor}">${esc(label)}</text>`);
-      yy += 18;
-      const lines = wrapText(text, 400, 13.5, INTER, lw - 56).slice(0, maxLines);
-      if (wrapText(text, 400, 13.5, INTER, lw - 56).length > maxLines && lines[maxLines - 1]) {
+      out.push(`<text x="${PAD + 26}" y="${yy}" font-family="${MONT}" font-weight="800" font-size="12.5" letter-spacing="1.4" fill="${labelColor}">${esc(label)}</text>`);
+      yy += 16;
+      const lines = wrapText(text, 400, 13, INTER, lw - 56).slice(0, maxLines);
+      if (wrapText(text, 400, 13, INTER, lw - 56).length > maxLines && lines[maxLines - 1]) {
         lines[maxLines - 1] = lines[maxLines - 1].replace(/[.,;:]?\s*$/, "…");
       }
       for (const ln of lines) {
-        out.push(`<text x="${PAD + 26}" y="${yy}" font-family="${INTER}" font-weight="400" font-size="13.5" fill="${K.ink}">${esc(ln)}</text>`);
-        yy += 17.5;
+        out.push(`<text x="${PAD + 26}" y="${yy}" font-family="${INTER}" font-weight="400" font-size="13" fill="${K.ink}">${esc(ln)}</text>`);
+        yy += 16;
       }
-      return yy + 4;
+      return yy + 3;
     };
-    let ay = py + 62;
+    let ay = py + 58;
     ay = sec("TERMICO E STABILITÀ", rep.quadroTermico, 3, "#1C58A5", ay);
-    ay = sec("VENTO IN QUOTA", rep.ventoQuota, 2, "#1C58A5", ay);
-    ay = sec("STRATEGIA DI VOLO", rep.strategia, 2, "#1C58A5", ay);
+    ay = sec("VENTO IN QUOTA", rep.ventoQuota, 3, "#1C58A5", ay);
+    ay = sec("STRATEGIA DI VOLO", rep.strategia, 3, "#1C58A5", ay);
     ay = sec("GIUDIZIO FINALE", rep.giudizioFinale, 2, "#1D8F5F", ay);
     textEndY = ay;
   } else {
@@ -1856,7 +1862,7 @@ export function buildFlightInfoSVG(a: PageAssets): { svg: string; width: number;
      componente della scheda Venti) usiamo quell'immagine: il poster
      mostra ESATTAMENTE il grafico del sito. In assenza (dati non ancora
      pronti) si usa il grafico ricostruito dagli stessi dati. */
-  const wgY = 624;
+  const wgY = 644;
   const wgH = PAGE_H - wgY - 64;
   if (a.windgramImage) {
     out.push(whitePanel(PAD, wgY, PAGE_W - PAD * 2, wgH, 0.97));

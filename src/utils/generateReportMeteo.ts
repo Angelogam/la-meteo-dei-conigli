@@ -158,8 +158,6 @@ export function generateReportMeteo({
     return { speed: mean(speeds), direction: meanDirection(directions) };
   };
   const w850 = windAtLevel("850"), w700 = windAtLevel("700"), w500 = windAtLevel("500");
-  const levelText = (label: string, v: { speed: number | null; direction: number | null }) =>
-    `${label}: ${fmt(v.speed)} km/h${v.direction != null ? ` da ${degToCardinal(v.direction)}` : ""}`;
   const tempText = tempMin != null && tempMax != null ? `${fmt(tempMin)}–${fmt(tempMax)} °C` : "N/D";
   const baseText = baseMin != null && baseMax != null ? `${fmt(baseMin)}–${fmt(baseMax)} m s.l.m.` : "N/D: T/Td o dati derivati insufficienti";
   const topText = topMin != null && topMax != null ? `${fmt(topMin)}–${fmt(topMax)} m s.l.m. (proxy del top dello strato limite modellato, non quota garantita delle termiche)` : "N/D: il modello non fornisce un top dello strato limite utilizzabile";
@@ -183,15 +181,16 @@ export function generateReportMeteo({
     : "quota non determinabile dal modello";
   const termTop = topMax != null ? `${fmt(topMax)} m` : "quota massima non determinata";
   const termOra = peakHour != null ? `intorno alle ${String(peakHour).padStart(2, "0")}:00` : "nelle ore centrali";
-  const termSforzo = peakActivity != null ? `aria che sale fino a ${fmt(peakActivity, 1)} m/s` : "forza da verificare a terra";
 
+  /* Ogni sezione è tenuta entro 2-3 righe: sul retro della locandina i testi
+     non vengono mai troncati con "…" (27/11). */
   const paragrafoTermico =
-    `TERMICHE — Temperature previste ${tempText}. La nuvola si appoggia a ${termBase} e le termiche restano sfruttabili fino a ${termTop}; le più forti sono attese ${termOra} (${termSforzo}). Sono stime del modello: a terra verifica la forza reale prima di decollare.`;
+    `TERMICHE — Temperature ${tempText}. La nuvola si appoggia a ${termBase}; le termiche restano vive fino a ${termTop}, le più forti ${termOra}. Stima del modello: a terra verifica la forza reale.`;
 
-  const ventoSuolo = avgWind != null ? `Al decollo ${fmt(avgWind)} km/h da ${degToCardinal(avgDir)}` : "Vento al decollo non determinato dal modello";
-  const ventoRaffiche = maxGust != null ? `raffiche fino a ${fmt(maxGust)} km/h` : "raffiche non determinate";
+  const lv = (hpa: string, v: { speed: number | null; direction: number | null }) =>
+    v.speed != null ? `${hpa} ${fmt(v.speed)} km/h${v.direction != null ? ` da ${degToCardinal(v.direction)}` : ""}` : `${hpa} N/D`;
   const paragrafoVento =
-    `VENTO — ${ventoSuolo}, ${ventoRaffiche} (le raffiche crescono verso il tardo pomeriggio). In quota: ${levelText("850 hPa (circa 1.500 m)", w850)}; ${levelText("700 hPa (circa 3.000 m)", w700)}; ${levelText("500 hPa (circa 5.500 m)", w500)}. Se il vento in quota gira rispetto a quello al suolo, la turbolenza è più probabile dove le due correnti si scontrano.`;
+    `VENTO — Al decollo ${fmt(avgWind)} km/h da ${degToCardinal(avgDir)}, raffiche fino a ${fmt(maxGust)} km/h. In quota: ${lv("850 hPa", w850)} · ${lv("700 hPa", w700)} · ${lv("500 hPa", w500)}.`;
 
   const rainText = totalRain != null ? `pioggia prevista ${fmt(totalRain, 1)} mm nel periodo` : "pioggia non determinata dal modello";
   const cloudText = avgCloud != null ? `copertura nuvolosa media ${fmt(avgCloud)}% (massimo ${fmt(maxCloud ?? 0)}%)` : "copertura nuvolosa N/D";
@@ -206,7 +205,7 @@ export function generateReportMeteo({
     `NUVOLI E PIOGGIA — ${rainText}; ${cloudText}. ${nubiNota} ${freezeText}.`;
 
   const paragrafoStrategia =
-    `COME LEGGERE IL WINDGRAM — Le ore sono in basso, le quote a sinistra; le barbe sono il vento, più lunga più forte. Il fondo colorato: viola/blu = aria stabile (si sale poco), giallo/rosso = aria termica (le termiche sono attive). La retinatura blu sotto un'ora = pioggia prevista. Prima di decollare confronta il grafico con quello che vedi: se le nubi crescono più in fretta del previsto, stacca.`;
+    `COME LEGGERE IL WINDGRAM — Barbe = vento (più lunga, più forte); fondo viola/blu = aria stabile, giallo/rosso = termiche attive; retinatura blu = pioggia. Nubi in crescita? Stacca.`;
 
   const dangers: string[] = [];
   if (thunderCode) dangers.push("temporale previsto in almeno un'ora della giornata");
@@ -227,22 +226,22 @@ export function generateReportMeteo({
   const titolo = `REPORT WINDGRAM ${siteName.toUpperCase()} – ${weekdays[dateObj.getDay()]} ${dateObj.getDate()} ${months[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
   const segnaliPericolo = dangers.join("; ") + ".";
   const giudizioFinale =
-    `CONCLUSIONE — Stima basata su ${score}/10 dei dati previsti dal modello. ${
+    `CONCLUSIONE — Dati ${score}/10. ${
       thunderCode || (maxCape != null && maxCape >= 500)
-        ? "Giornata da volare con orecchie aperte: radar e nubi controllati prima di ogni apertura, rientro in anticipo."
+        ? "Giornata da volare con orecchie aperte: radar d'occhio, rientro in anticipo."
         : totalRain != null && totalRain > 0.5
-          ? "Giornata a finestra: si volano le ore asciutte, le ore di pioggia le resti a terra a guardarle."
-          : "Giornata da volare tranquilli: vento e termiche nei limiti normali, occhio alle raffiche del tardo pomeriggio."
+          ? "Si volano le ore asciutte; quelle di pioggia le resti a guardare."
+          : "Vento e termiche nei limiti: occhio alle raffiche del tardo pomeriggio."
     }`;
   const testoCompleto = `${titolo}
 
-1. Termiche e stabilità: ${paragrafoTermico}
+${paragrafoTermico}
 
-2. Vento verticale: ${paragrafoVento}
+${paragrafoVento}
 
-3. Nuvole e precipitazioni: ${paragrafoInstabilita}
+${paragrafoInstabilita}
 
-4. Come interpretare il grafico: ${paragrafoStrategia}
+${paragrafoStrategia}
 
 Segnali da verificare: ${segnaliPericolo}
 
