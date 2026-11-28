@@ -40,32 +40,43 @@ export interface ReportBreve {
   azione: string;
 }
 
+/* VERDETTO BINARIO (richiesta del proprietario, 29/11): «o si può volare
+   oppure non si può volare». Una sola soglia condivisa da tutta la pagina:
+   la Sintesi Pilota e il manifestino non possono mai dirsi cose diverse. */
+export const SOGLIA_VOLABILE = 65;
+
+export function puoVolare(flyable: number): boolean {
+  return flyable >= SOGLIA_VOLABILE;
+}
+
 /** Sintesi in 4 righe per l'utente finale (revisione critica 23/11, punto 3):
  *  VERDETTO / MOTIVO / ATTENZIONE / AZIONE CONSIGLIATA — frasi di pilota,
- *  niente periodoni da rapporto automatico. */
+ *  niente periodoni da rapporto automatico.
+ *  29/11: il verdetto è BINARIO (SI/NON SI PUÒ VOLARE) e ogni testo citato
+ *  compare solo se i numeri lo giustificano (niente temporali citati con
+ *  probabilità zero, niente «col caldo» in una giornata d'inverno). */
 export function generaReportBreve(a: ForecastAnalysis): ReportBreve {
   const p = a.probabilities;
-  const verdetto = `${a.semaforo} · indice ${a.verdictScore}/10 · volabile ${p.flyable}%`;
+  const vola = puoVolare(p.flyable);
+  const verdetto = vola ? "SI PUÒ VOLARE" : "NON SI PUÒ VOLARE";
 
   let motivo: string;
-  if (p.storm >= 40) motivo = "Rischio temporali di pomeriggio: le nubi in crescita chiudono la finestra di volo.";
-  else if (p.rain >= 55) motivo = "Pioggia probabile: nubi piatte che tolgono l'aria che sale.";
+  if (p.storm >= 40) motivo = `Rischio temporali di pomeriggio (${p.storm}%): le nubi in crescita chiudono la finestra di volo.`;
+  else if (p.rain >= 55) motivo = `Pioggia probabile (${p.rain}%): nubi piatte che tolgono l'aria che sale.`;
   else if (p.wind < 50) motivo = "Vento forte o irregolare sul decollo: difficile stare in volo.";
-  else if (p.thermal >= 60 && p.wind >= 60) motivo = "Termiche buone e vento gestibile sul decollo: giornata da volare.";
-  else motivo = "Giornata media: niente decisivo a favore o contro, si decide a terra.";
+  else if (vola && p.thermal >= 60 && p.wind >= 60) motivo = "Termiche buone e vento gestibile sul decollo: giornata da volare.";
+  else if (vola) motivo = "Condizioni sufficienti per volare: vela pronta e verifica a terra.";
+  else motivo = "Condizioni sotto la soglia di sicurezza: oggi si resta a terra.";
 
   let attenzione: string;
   if (p.storm >= 40) attenzione = "Controlla il radar prima di ogni apertura e stacca presto.";
-  else if (p.wind < 65) attenzione = "Raffiche in aumento col caldo: verifica tutto a terra prima di aprire.";
   else if (p.rain >= 45) attenzione = "Rovesci possibili: controlla il radar e stacca prima della pioggia.";
+  else if (p.wind < 65) attenzione = "Raffiche possibili in aumento: verifica tutto a terra prima di aprire.";
   else attenzione = "Nessun allarme: resta attento alle raffiche al rientro.";
 
-  const azione =
-    a.semaforo === "GO"
-      ? "Decolla nella finestra migliore e rientra prima del picco di vento."
-      : a.semaforo === "ATTENZIONE"
-        ? "Valuta ora per ora al decollo e tieni pronto il rientro."
-        : "Resta a terra: meglio rimandare che rischiarla.";
+  const azione = vola
+    ? "Decolla nella finestra migliore e rientra prima del picco di vento."
+    : "Resta a terra: meglio rimandare che rischiarla.";
 
   return { verdetto, motivo, attenzione, azione };
 }
