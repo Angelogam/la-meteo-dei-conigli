@@ -266,7 +266,7 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
     if (pagesCache.current) return pagesCache.current;
     await waitForWindgram();
     const pages = await generateLocandinaPages(buildInputRef.current(), 3200);
-    pagesCache.current = { front: pages.locandina, back: pages.informazioni };
+    pagesCache.current = { v: PAGES_V, front: pages.locandina, back: pages.informazioni };
     setPreviewFront((old) => {
       if (old) URL.revokeObjectURL(old.url);
       return { url: URL.createObjectURL(pages.locandina), blob: pages.locandina };
@@ -314,57 +314,81 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
     return () => window.removeEventListener("meteo-dei-conigli:export-report", handler);
   }, []);
 
-  /* Condivisione WhatsApp (27/11: prima la condivisione NELL'APP, il download
-     solo quando il browser non sa condividere file):
-     1) Web Share con il file → compare WhatsApp (e altre app) nella share sheet;
-     2) Web Share solo testo → il testo va nell'app, l'immagine HD si allega
-        dalla galleria (viene scaricata);
-     3) desktop (niente Web Share) → scarica l'immagine e apre la chat con il testo. */
+  /* Condivisione WhatsApp (28/11, revisione del proprietario: il tasto deve
+     COLLEGARE A WHATSAPP, non limitarsi a scaricare):
+     · telefono con Web Share file → share sheet nativa: la locandina HD va
+       direttamente dentro l'app (WhatsApp compare tra i target);
+     · telefono che condivide solo il testo → il testo va nell'app, l'immagine
+       HD si allega dalla galleria (viene scaricata);
+     · desktop (niente Web Share) → la chat si apre con il testo pronto: su un
+       computer il browser NON può allegare file a WhatsApp al posto tuo,
+       quindi il file arriva scaricato per essere trascinato nella chat;
+     · se la share nativa viene BLOCCATA (NotAllowedError, es. anteprima in
+       iframe) → scarica comunque l'immagine E apre la chat: il tasto non
+       resta mai "morto". */
   const handleWhatsApp = async () => {
     setBusy("wa");
     setShareHint(null);
+    const dayLabel = dayDate.toLocaleDateString("it-IT", { day: "2-digit", month: "long", year: "numeric" });
+    /* testo corto e coerente: le stesse righe della SINTESI PILOTA della card */
+    const text =
+      `🪂 ${siteName} — ${dayLabel}\n` +
+      `🚦 ${breve.verdetto}\n` +
+      `✅ ${breve.motivo}\n` +
+      `⚠️ ${breve.attenzione}\n` +
+      `👉 ${breve.azione}\n` +
+      `📍 la-meteo-dei-conigli.vercel.app`;
+    const hasShare = typeof navigator.share === "function";
     try {
-      const dayLabel = dayDate.toLocaleDateString("it-IT", { day: "2-digit", month: "long", year: "numeric" });
-      /* testo corto e coerente: le stesse righe della SINTESI PILOTA della card */
-      const text =
-        `🪂 ${siteName} — ${dayLabel}\n` +
-        `🚦 ${breve.verdetto}\n` +
-        `✅ ${breve.motivo}\n` +
-        `⚠️ ${breve.attenzione}\n` +
-        `👉 ${breve.azione}\n` +
-        `📍 la-meteo-dei-conigli.vercel.app`;
-      /* Desktop (niente Web Share): la chat si apre QUI, nella stessa azione
+      /* DESKTOP (niente Web Share): la chat si apre SUBITO, dentro la gesture
          del clic — se la apri dopo le attese async il browser la blocca e il
-         tasto sembra non collegato a WhatsApp. */
-      const hasShare = typeof navigator.share === "function";
-      const canShareText = hasShare && (navigator as Navigator & { canShare?: (d?: ShareData) => boolean }).canShare?.({ text: "test" });
-      if (!hasShare || !canShareText) openWhatsAppLink(text);
+         tasto sembra non fare nulla. */
+      if (!hasShare) openWhatsAppLink(text);
       const { front, back } = await getPages();
       const combined = await combineLocandinaPages(front, back, "image/jpeg");
       const filename = locandinaFilename(siteName, dayDate, "report.jpg");
-      const file = new File([combined], filename, { type: "image/jpeg" });
-      const withFile: ShareData = { files: [file], title: `Locandina meteo — ${siteName}`, text };
-      const withText: ShareData = { title: `Locandina meteo — ${siteName}`, text };
-      const nav = navigator as Navigator & { canShare?: (data?: ShareData) => boolean };
-      if (typeof navigator.share === "function" && nav.canShare?.(withFile)) {
-        await navigator.share(withFile);
-        setShareHint("Condiviso! Nella finestra di condivisione scegli WhatsApp (o un'altra app).");
-        return;
-      }
-      if (typeof navigator.share === "function" && nav.canShare?.(withText)) {
-        await navigator.share(withText);
+
+      if (hasShare) {
+        const nav = navigator as Navigator & { canShare?: (data?: ShareData) => boolean };
+        const file = new File([combined], filename, { type: "image/jpeg" });
+        const withFile: ShareData = { files: [file], title: `Locandina meteo — ${siteName}`, text };
+        try {
+          if (nav.canShare?.(withFile)) {
+            await navigator.share(withFile);
+            setShareHint("Condiviso! Nella finestra di condivisione scegli WhatsApp (o un'altra app): la locandina HD va dritta nella chat.");
+            return;
+          }
+        } catch (e) {
+          if ((e as DOMException)?.name === "AbortError") { setShareHint(null); return; }
+          /* NotAllowedError (share bloccata dall'ambiente): scendi nel fallback */
+        }
+        const withText: ShareData = { title: `Locandina meteo — ${siteName}`, text };
+        try {
+          if (nav.canShare?.(withText)) {
+            await navigator.share(withText);
+            triggerDownload(combined, filename);
+            setShareHint("Testo condiviso nell'app: l'immagine HD è scaricata, allegala alla chat dalla galleria.");
+            return;
+          }
+        } catch (e) {
+          if ((e as DOMException)?.name === "AbortError") { setShareHint(null); return; }
+        }
+        /* La share nativa non ha potuto partire (bloccata o non supportata):
+           NON lasciare il tasto morto — scarica l'immagine e apri la chat. */
         triggerDownload(combined, filename);
-        setShareHint("Testo condiviso nell'app: l'immagine HD è scaricata, allegala dalla galleria alla chat.");
+        openWhatsAppLink(text);
+        setShareHint("Condivisione nativa non disponibile in questo browser: immagine HD scaricata e chat WhatsApp aperta con il testo — allega il file alla chat.");
         return;
       }
+      /* desktop: la chat è già stata aperta sopra */
       triggerDownload(combined, filename);
-      setShareHint("Immagine HD scaricata e chat già aperta con il testo pronto: allega l'immagine alla chat WhatsApp.");
+      setShareHint("Immagine HD scaricata e chat WhatsApp aperta con il testo pronto: trascina il file nella chat.");
     } catch (err) {
       if ((err as DOMException)?.name === "AbortError") {
         setShareHint(null);
       } else {
         console.error("whatsapp share", err);
-        setShareHint("Condivisione non riuscita: scarica il JPG e allegalo manualmente.");
+        setShareHint("Condivisione non riuscita: usa i pulsanti JPG/PNG qui sopra e allegalo tu su WhatsApp.");
       }
     } finally {
       setBusy(null);

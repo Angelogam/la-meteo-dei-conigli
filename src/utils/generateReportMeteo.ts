@@ -2,6 +2,7 @@
 
 import type { HourlyDerivedData } from "@/services/derivedMeteorology";
 import type { OpenMeteoRawHourly } from "@/types/meteo";
+import { calcCloudBase } from "@/utils/calcCloudBase";
 
 function degToCardinal(deg: number | null): string {
   if (deg == null || !Number.isFinite(deg)) return "N/D";
@@ -175,12 +176,36 @@ export function generateReportMeteo({
 
   /* Testi in italiano semplice, terminologia dei siti di previsioni per il
      volo libero (27/11): frasi corte, dati citati sempre coerenti. Le stime
-     restano dichiarate come stime. */
-  const termBase = baseMin != null
-    ? (baseMax != null && baseMax - baseMin > 50 ? `${fmt(baseMin)}–${fmt(baseMax)} m` : `${fmt(baseMin)} m`)
+     restano dichiarate come stime.
+     Fallback: quando mancano i dati derivati (es. locandina scaricabile), le
+     quote sono calcolate DAI DATI ORARI con le stesse formule della locandina,
+     così il testo non esce mai con "non determinabile". */
+  let bMin = baseMin, bMax = baseMax, tMax = topMax, hPeak = peakHour;
+  if (bMin == null || tMax == null) {
+    /* ore 12–15: LCL della base (stessa formula della locandina) e quota max
+       termica dall'energia convettiva (altezza di equilibrio), con gli stessi
+       tetti: mai sopra decollo+1500 m né lo zero termico */
+    const midIdx = hours.filter(({ hour }) => hour >= 12 && hour <= 15).map(({ i }) => i);
+    const src = midIdx.length ? midIdx : hours.map(({ i }) => i);
+    const tMid = mean(src.map((i) => t[i] ?? null));
+    const tdMid = mean(src.map((i) => td[i] ?? null));
+    const fMid = mean(src.map((i) => fr[i] ?? null));
+    if (tMid != null && tdMid != null) {
+      const baseLo = calcCloudBase(altitude, tMid - 1.5, tdMid - 1.5);
+      const baseHi = calcCloudBase(altitude, tMid, tdMid);
+      bMin = bMin ?? Math.round(baseLo / 50) * 50;
+      bMax = bMax ?? Math.round(baseHi / 50) * 50;
+      const equilibrium = maxCape != null ? Math.cbrt(Math.max(50, maxCape)) * 145 : 400;
+      const capZero = fMid != null ? fMid - 100 : Infinity;
+      tMax = tMax ?? Math.round(Math.min(baseHi + equilibrium, altitude + 1500, capZero) / 50) * 50;
+      if (hPeak == null) hPeak = 14;
+    }
+  }
+  const termBase = bMin != null
+    ? (bMax != null && bMax - bMin > 50 ? `${fmt(bMin)}–${fmt(bMax)} m` : `${fmt(bMin)} m`)
     : "quota non determinabile dal modello";
-  const termTop = topMax != null ? `${fmt(topMax)} m` : "quota massima non determinata";
-  const termOra = peakHour != null ? `intorno alle ${String(peakHour).padStart(2, "0")}:00` : "nelle ore centrali";
+  const termTop = tMax != null ? `${fmt(tMax)} m` : "quota massima non determinata";
+  const termOra = hPeak != null ? `intorno alle ${String(hPeak).padStart(2, "0")}:00` : "nelle ore centrali";
 
   /* Ogni sezione è tenuta entro 2-3 righe: sul retro della locandina i testi
      non vengono mai troncati con "…" (27/11). */
