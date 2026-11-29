@@ -59,7 +59,7 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
   /** Pagine già prodotte (fronte + retro): i formati di scarico le riusano senza rigenerare.
       La versione invalida la cache quando il codice di generazione cambia
       (niente più pagine vecchie "con i testi vecchi" dopo un aggiornamento). */
-  const PAGES_V = 4;
+  const PAGES_V = 5;
   const pagesCache = useRef<{ v: number; front: Blob; back: Blob } | null>(null);
   const previewRef = useRef<HTMLDivElement | null>(null);
   /** 0 = oggi · 1 = domani · 2 = dopodomani (i pulsanti della paletta). */
