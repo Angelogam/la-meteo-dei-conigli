@@ -483,7 +483,12 @@ export function computeLocandinaData(input: LocandinaInput): LocandinaData {
      (richiesta del proprietario 29/11): decollo, +500, +1000, +1500, +2000.
      Con il sounding del modello ogni riga è il vento REALE interpolato
      alla quota; senza si stima dal profilo base (nota onesta in tabella). */
-  const levels: number[] = [0, 500, 1000, 1500, 2000].map((s) => elevation + s);
+  /* Le quote della tabella venti: PASSI FISSI DI 250 m dal decollo fino a 4000 m
+     (richiesta del proprietario): decollo, +250, +500, ..., 4000 m.
+     Con il sounding del modello ogni riga è il vento REALE interpolato
+     alla quota; senza si stima dal profilo base (nota onesta in tabella). */
+  const levels: number[] = [];
+  for (let s = 0; s <= 4000; s += 250) levels.push(elevation + s);
   let anyReal = false;
   const windRows: WindRow[] = levels.map((L) => {
     const real = realSounding ? windAtAltitudeFromSounding(realSounding, L, hours) : null;
