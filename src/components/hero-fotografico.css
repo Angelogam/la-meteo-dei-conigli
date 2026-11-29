@@ -296,7 +296,7 @@
 
 .hero-bulletin__val { min-width: 0; color: #ffffff; font-size: .92rem; }
 .hero-bulletin__val strong { font-weight: 750; font-variant-numeric: tabular-nums; }
-.hero-bulletin__val small { color: #9db8c9; font-size: .74rem; }
+.hero-bulletin__val small { color: #9db8c9; font-size: .82rem; }
 
 .hero-bulletin__src {
   color: #7fa1b5;
