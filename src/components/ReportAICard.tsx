@@ -453,7 +453,24 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
       }
       /* desktop: la chat è già stata aperta sopra */
       triggerDownload(combined, filename);
-      setShareHint("Immagine HD scaricata e chat WhatsApp aperta con il testo pronto: trascina il file nella chat.");
+      /* Su mobile, tenta di aprire WhatsApp con il file allegato tramite scheme */
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isMobile) {
+        /* Prova a condividere tramite Web Share API con il file */
+        try {
+          const nav = navigator as Navigator & { canShare?: (data?: ShareData) => boolean };
+          const file = new File([combined], filename, { type: "image/jpeg" });
+          const shareData: ShareData = { files: [file], text };
+          if (nav.canShare?.(shareData)) {
+            await navigator.share(shareData);
+            setShareHint("Condiviso! Nella finestra di condivisione scegli WhatsApp.");
+            return;
+          }
+        } catch (e) {
+          if ((e as DOMException)?.name === "AbortError") { setShareHint(null); return; }
+        }
+      }
+      setShareHint("Immagine HD scaricata e chat WhatsApp aperta con il testo pronto: allega il file alla chat.");
     } catch (err) {
       if ((err as DOMException)?.name === "AbortError") {
         setShareHint(null);
@@ -789,9 +806,16 @@ function triggerDownload(blob: Blob, filename: string) {
 
 function openWhatsAppLink(text: string) {
   if (typeof document === "undefined") return;
-  /* api.whatsapp.com direttamente: wa.me corrompe le emoji nel redirect (U+FFFD). */
+  /* Su mobile, provare ad aprire l'app WhatsApp direttamente tramite scheme;
+     su desktop, usare api.whatsapp.com che apre WhatsApp Web. */
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   const a = document.createElement("a");
-  a.href = `https://api.whatsapp.com/send/?text=${encodeURIComponent(text)}`;
+  if (isMobile) {
+    a.href = `whatsapp://send?text=${encodeURIComponent(text)}`;
+  } else {
+    /* api.whatsapp.com direttamente: wa.me corrompe le emoji nel redirect (U+FFFD). */
+    a.href = `https://api.whatsapp.com/send/?text=${encodeURIComponent(text)}`;
+  }
   a.target = "_blank";
   a.rel = "noopener noreferrer";
   document.body.appendChild(a);
