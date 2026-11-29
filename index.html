@@ -2,12 +2,26 @@
 <html lang="it">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Meteo dei Conigli — Previsioni per Volo Libero</title>
     <meta name="description" content="Previsioni aerologiche, termiche e venti in quota per parapendio e deltaplano" />
+    <link rel="canonical" href="https://la-meteo-dei-conigli.vercel.app/" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
-    <link rel="apple-touch-icon" href="/app-icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#020617" />
+    <!-- Open Graph / Twitter Card (anteprime social) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="it_IT" />
+    <meta property="og:site_name" content="Meteo dei Conigli" />
+    <meta property="og:title" content="Meteo dei Conigli — Previsioni per Volo Libero" />
+    <meta property="og:description" content="Previsioni aerologiche, termiche e venti in quota per parapendio e deltaplano" />
+    <meta property="og:url" content="https://la-meteo-dei-conigli.vercel.app/" />
+    <meta property="og:image" content="https://la-meteo-dei-conigli.vercel.app/hero-parapendio-alpi.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Meteo dei Conigli — Previsioni per Volo Libero" />
+    <meta name="twitter:description" content="Previsioni aerologiche, termiche e venti in quota per parapendio e deltaplano" />
+    <meta name="twitter:image" content="https://la-meteo-dei-conigli.vercel.app/hero-parapendio-alpi.jpg" />
     <!-- Font: Barlow Condensed (display, stile strumento di volo) + Manrope (testo) + JetBrains Mono (dati).
          Via <link> e non @import: i bundler eliminano le @import esterne dal CSS. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -19,6 +33,17 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <div style="min-height:100vh;display:grid;place-items:center;padding:2rem;background:#020617;color:#dbe7f8;font-family:system-ui,sans-serif;text-align:center">
+        <div style="max-width:460px">
+          <h1 style="font-size:1.2rem;margin:0 0 .5rem">JavaScript richiesto</h1>
+          <p style="font-size:.9rem;line-height:1.5;color:#9db3d2;margin:0 0 1rem">
+            Questa dashboard richiede JavaScript abilitato. L'API REST è disponibile su
+            <a href="/api" style="color:#38bdf8">/api</a>.
+          </p>
+        </div>
+      </div>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

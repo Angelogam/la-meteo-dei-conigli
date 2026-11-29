@@ -12,3 +12,5 @@ Allow: /
 
 User-agent: *
 Allow: /
+
+Sitemap: https://la-meteo-dei-conigli.vercel.app/sitemap.xml
