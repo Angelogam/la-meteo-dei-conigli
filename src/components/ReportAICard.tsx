@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Download, FileImage, FileText, Sparkles, Wind, CloudSun, ShieldAlert, ArrowRight, MessageCircle, Loader2, Check, CalendarDays } from "lucide-react";
+import { Download, FileImage, FileText, Sparkles, Wind, CloudSun, ShieldAlert, ArrowRight, MessageCircle, Loader2, Check, CalendarDays, ShieldCheck, AlertTriangle } from "lucide-react";
 import { generateForecast, generaReportBreve, type ForecastAnalysis } from "@/utils/ForecastAnalyzer";
+import { controllaQualitaPrevisioni, type ValidazioneControllo } from "@/services/agenteControllore";
 import { generateReportMeteo } from "@/utils/generateReportMeteo";
 import {
   combineLocandinaPages,
@@ -58,7 +59,7 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
   /** Pagine già prodotte (fronte + retro): i formati di scarico le riusano senza rigenerare.
       La versione invalida la cache quando il codice di generazione cambia
       (niente più pagine vecchie "con i testi vecchi" dopo un aggiornamento). */
-  const PAGES_V = 2;
+  const PAGES_V = 3;
   const pagesCache = useRef<{ v: number; front: Blob; back: Blob } | null>(null);
   const previewRef = useRef<HTMLDivElement | null>(null);
   /** 0 = oggi · 1 = domani · 2 = dopodomani (i pulsanti della paletta). */
@@ -98,6 +99,58 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
   /* Sintesi compatta (VERDETTO / MOTIVO / ATTENZIONE / AZIONE CONSIGLIATA):
      massimo 4-5 righe, frasi da pilota — revisione critica 23/11, punto 3. */
   const breve = useMemo(() => generaReportBreve(active), [active]);
+
+  /* ═══ AGENTE CONTROLLORE (richiesta del proprietario, 29/11) ═══
+     Prima di pubblicare il manifestino i dati Open-Meteo vengono RILETTI e
+     confrontati ora per ora con modelli indipendenti (ECMWF · ICON · MET
+     Norway). L'agente parte DA SOLO, in background, appena ci sono le ore del
+     giorno: non blocca la pagina. Quando si preme «PRODUCI REPORT» la
+     pubblicazione aspetta il suo verdetto e usa i dati validati dal consenso. */
+  const [controllo, setControllo] = useState<ValidazioneControllo | null>(null);
+  const [controlloStato, setControlloStato] = useState<"corso" | "fatto" | "non-disponibile">("corso");
+  const controlloRef = useRef<Promise<ValidazioneControllo | null> | null>(null);
+
+  useEffect(() => {
+    if (lat == null || lon == null) {
+      setControllo(null);
+      setControlloStato("non-disponibile");
+      controlloRef.current = null;
+      return;
+    }
+    const ore = dayHourly.length ? dayHourly : hourly;
+    if (!ore.length) return;
+    let cancelled = false;
+    setControlloStato("corso");
+    const p = controllaQualitaPrevisioni({ lat, lon, dayOffset: giorno, oreBase: ore })
+      .then((v) => {
+        if (!cancelled) {
+          setControllo(v);
+          setControlloStato("fatto");
+        }
+        return v;
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setControllo(null);
+          setControlloStato("non-disponibile");
+        }
+        return null;
+      });
+    controlloRef.current = p;
+    return () => {
+      cancelled = true;
+    };
+  }, [lat, lon, giorno, dayHourly, hourly]);
+
+  /* Il verdetto del controllore: se la verifica è ancora in corsa si aspetta
+     (max 12 s), poi si pubblica comunque — ma il report dichiara onestamente
+     che la verifica incrociata non è arrivata in tempo. */
+  const aspettaControllo = async (): Promise<ValidazioneControllo | null> => {
+    const inCorsa = controlloRef.current;
+    if (!inCorsa) return controllo;
+    const timeout = new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 12000));
+    return await Promise.race([inCorsa, timeout]);
+  };
 
   /* Il selettore giorno della scheda segue il giorno scelto in alto nella
      pagina: una sola scelta, niente stati disaccoppiati (revisione critica 23/11). */
@@ -203,23 +256,6 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
     [previewFront, previewBack],
   );
 
-  const buildInput = (): LocandinaInput => ({
-    siteName,
-    province,
-    date: dayDate,
-    elevation: elevation ?? 1500,
-    current,
-    hourly: dayHourly.length ? dayHourly : hourly,
-    daily: daily[giorno] ?? null,
-    report: active.report,
-    probabilities: active.probabilities,
-    sounding: soundings[giorno] ?? null,
-    analisiReport,
-    windgramImage: windgramImg,
-  });
-  const buildInputRef = useRef(buildInput);
-  buildInputRef.current = buildInput;
-
   /* Il retro usa il windgram REALE: se la cattura è in corso aspetta fino a 6 s,
      poi procede comunque (il poster stima il profilo dai dati base). */
   const waitForWindgram = async (): Promise<string | null> => {
@@ -230,28 +266,73 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
     return windgramRef.current;
   };
 
-  /* PRODUCI REPORT: un clic → le 2 pagine A4 (fronte + retro) generate SUBITO
+  /* ═══ PRODUZIONE DEL REPORT (pipeline completa, 29/11) ═══
+     1. legge i dati Open-Meteo del giorno (già in pagina);
+     2. aspetta il verdetto dell'agente controllore (verifica incrociata);
+     3. RILEGGE la valutazione sui dati validati dal consenso (seconda valutazione);
+     4. blocca le menzioni di temporali se le fonti non le confermano;
+     5. solo adesso genera fronte + retro con i dati verificati. */
+  const produciPagine = async (): Promise<{ front: Blob; back: Blob; ctrl: ValidazioneControllo | null }> => {
+    await waitForWindgram();
+    const ctrl = await aspettaControllo();
+    const oreBase = dayHourly.length ? dayHourly : hourly;
+    const oreValide = ctrl && ctrl.ore.length ? ctrl.ore : oreBase;
+    /* seconda valutazione: l'algoritmo della pagina rilegge i dati VALIDATI */
+    const base = generateForecast(siteName, current, oreValide, daily[giorno] ? [daily[giorno]] : daily);
+    /* gate temporali del controllore: la probabilità pubblicata è quella
+       confermata dalla maggioranza delle fonti — niente numeri fantasma */
+    const probabilities = { ...base.probabilities, storm: ctrl ? ctrl.stormProb : base.probabilities.storm };
+    const next: ForecastAnalysis = { ...base, probabilities };
+    setAnalysis(next);
+    setGenerated(true);
+    onGenerate?.(next);
+    const input: LocandinaInput = {
+      siteName,
+      province,
+      date: dayDate,
+      elevation: elevation ?? 1500,
+      current,
+      hourly: oreValide,
+      daily: daily[giorno] ?? null,
+      report: next.report,
+      probabilities,
+      sounding: soundings[giorno] ?? null,
+      analisiReport,
+      windgramImage: windgramRef.current,
+      datiControllo: ctrl
+        ? {
+            nomiFonti: ctrl.fonti,
+            affidabilita: ctrl.affidabilita,
+            allineamento: ctrl.allineamento,
+            zeroTermicoM: ctrl.zeroTermicoM,
+          }
+        : null,
+    };
+    const pages = await generateLocandinaPages(input, 3200);
+    pagesCache.current = { v: PAGES_V, front: pages.locandina, back: pages.informazioni };
+    setPreviewFront((old) => {
+      if (old) URL.revokeObjectURL(old.url);
+      return { url: URL.createObjectURL(pages.locandina), blob: pages.locandina };
+    });
+    setPreviewBack((old) => {
+      if (old) URL.revokeObjectURL(old.url);
+      return { url: URL.createObjectURL(pages.informazioni), blob: pages.informazioni };
+    });
+    return { front: pagesCache.current.front, back: pagesCache.current.back, ctrl };
+  };
+
+  /* PRODUCI REPORT: un clic → verifica + 2 pagine A4 generate SUBITO
      e mostrate in anteprima; il download arriva dopo, col formato scelto. */
   const handleProduce = async () => {
     setBusy("make");
     setShareHint(null);
     try {
-      const next = computed;
-      setAnalysis(next);
-      setGenerated(true);
-      onGenerate?.(next);
-      await waitForWindgram();
-      const pages = await generateLocandinaPages(buildInputRef.current(), 3200);
-      pagesCache.current = { v: PAGES_V, front: pages.locandina, back: pages.informazioni };
-      setPreviewFront((old) => {
-        if (old) URL.revokeObjectURL(old.url);
-        return { url: URL.createObjectURL(pages.locandina), blob: pages.locandina };
-      });
-      setPreviewBack((old) => {
-        if (old) URL.revokeObjectURL(old.url);
-        return { url: URL.createObjectURL(pages.informazioni), blob: pages.informazioni };
-      });
-      setShareHint("Report pronto: qui sotto vedi le 2 pagine A4. Scegli il formato per scaricarlo.");
+      const { ctrl } = await produciPagine();
+      setShareHint(
+        ctrl && ctrl.affidabilita != null && ctrl.fonti.length >= 2
+          ? `Report pronto e VERIFICATO su ${ctrl.fonti.length} fonti (accordo ${ctrl.affidabilita}%): qui sotto le 2 pagine A4.`
+          : "Report pronto: qui sotto vedi le 2 pagine A4. Scegli il formato per scaricarlo.",
+      );
       previewRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     } catch (err) {
       console.error("produci report", err);
@@ -263,19 +344,9 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
 
   /* Se le pagine non sono ancora state prodotte, le genera al volo (es. evento dalla paletta). */
   const getPages = async (): Promise<{ front: Blob; back: Blob }> => {
-    if (pagesCache.current) return pagesCache.current;
-    await waitForWindgram();
-    const pages = await generateLocandinaPages(buildInputRef.current(), 3200);
-    pagesCache.current = { v: PAGES_V, front: pages.locandina, back: pages.informazioni };
-    setPreviewFront((old) => {
-      if (old) URL.revokeObjectURL(old.url);
-      return { url: URL.createObjectURL(pages.locandina), blob: pages.locandina };
-    });
-    setPreviewBack((old) => {
-      if (old) URL.revokeObjectURL(old.url);
-      return { url: URL.createObjectURL(pages.informazioni), blob: pages.informazioni };
-    });
-    return pagesCache.current;
+    if (pagesCache.current && pagesCache.current.v === PAGES_V) return pagesCache.current;
+    const p = await produciPagine();
+    return { front: p.front, back: p.back };
   };
 
   const handleDownload = async (type: "jpg" | "png" | "pdf") => {
@@ -518,6 +589,62 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
           {busy === "make" ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
           {busy === "make" ? "PRODUCO LE 2 PAGINE…" : "PRODUCI REPORT"}
         </button>
+
+        {/* AGENTE CONTROLLORE (29/11): la pagella della verifica incrociata.
+            Visibile sempre: il pilota vede che i dati sono stati riletti e
+            confrontati con altre fonti PRIMA di pubblicare il report. */}
+        <div
+          data-testid="controllore-stato"
+          style={{
+            display: "flex",
+            alignItems: "flex-start",
+            gap: 8,
+            padding: "10px 12px",
+            borderRadius: 10,
+            fontSize: 12.5,
+            lineHeight: 1.45,
+            border: `1px solid ${
+              controlloStato === "corso"
+                ? "rgba(194,98,10,0.35)"
+                : controllo && controllo.allineamento === "COERENTE"
+                  ? "rgba(29,143,95,0.35)"
+                  : controllo && controllo.allineamento === "DISCORDANTE"
+                    ? "rgba(185,28,28,0.35)"
+                    : "rgba(25,48,41,0.18)"
+            }`,
+            background:
+              controlloStato === "corso"
+                ? "rgba(217,122,43,0.10)"
+                : controllo && controllo.allineamento === "COERENTE"
+                  ? "rgba(29,143,95,0.12)"
+                  : "rgba(25,48,41,0.06)",
+            color: "#2A332E",
+          }}
+        >
+          {controlloStato === "corso" ? (
+            <>
+              <Loader2 size={14} className="animate-spin" style={{ flexShrink: 0, marginTop: 2, color: "#C2620A" }} />
+              <span>
+                <strong>Agente controllore al lavoro:</strong> rilegge i dati Open-Meteo e li confronta con ECMWF, ICON e MET Norway prima di pubblicare il report…
+              </span>
+            </>
+          ) : controllo && controllo.affidabilita != null ? (
+            <>
+              <ShieldCheck size={14} style={{ flexShrink: 0, marginTop: 2, color: controllo.allineamento === "COERENTE" ? "#1D8F5F" : "#C2620A" }} />
+              <span>
+                <strong>Dati verificati:</strong> {controllo.fonti.join(" · ")} — accordo {controllo.affidabilita}%
+                {controllo.allineamento !== "COERENTE" ? ". Fonti in disaccordo: sul report va il valore di consenso." : "."}
+              </span>
+            </>
+          ) : (
+            <>
+              <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 2, color: "#C2620A" }} />
+              <span>
+                <strong>Verifica incrociata non disponibile</strong> (fonti esterne non raggiungibili): il report usa solo Open-Meteo — controlla i numeri a terra prima di decollare.
+              </span>
+            </>
+          )}
+        </div>
 
         <div style={{ display: "grid", gap: 10, fontSize: 13, color: "#2A332E" }}>
           <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 10px", borderRadius: 10, background: "rgba(25,48,41,0.06)" }}>

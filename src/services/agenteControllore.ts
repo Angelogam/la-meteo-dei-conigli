@@ -280,7 +280,7 @@ async function eseguiControllo(
       /* dato validato: se il primario devia oltre tolleranza dal consenso,
          si pubblica il consenso — mai il valore isolato fuori squadra */
       if (Math.abs(prim - med) > toll) {
-        (ore[i] as Record<string, unknown>)[campo as string] = Math.round(med * 10) / 10;
+        (ore[i] as unknown as Record<string, unknown>)[campo as string] = Math.round(med * 10) / 10;
       }
     }
     accordoPerVar[variabile] = oreOk ? [Math.round((oreCoerenti / oreOk) * 100)] : [];

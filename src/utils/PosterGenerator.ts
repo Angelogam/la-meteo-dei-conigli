@@ -39,6 +39,21 @@ export interface LocandinaInput {
   /** Immagine del windgram REALE della pagina (cattura di ProfessionalWindgram, vedi PosterWindgram.tsx).
    *  Se presente il retro la usa così com'è: il grafico è identico a quello del sito. */
   windgramImage?: string | null;
+  /** Esito dell'agente controllore (verifica incrociata multi-fonte, 29/11):
+   *  se presente il manifestino pubblica i valori di consenso e l'affidabilità
+   *  VERA (accordo fra modelli), non numeri inventati. */
+  datiControllo?: DatiControllo | null;
+}
+
+/** Esito della validazione incrociata dell'agente controllore. */
+export interface DatiControllo {
+  /** nomi delle fonti che hanno effettivamente risposto (primario compreso) */
+  nomiFonti: string[];
+  /** accordo medio fra fonti in % · null se meno di 2 fonti hanno risposto */
+  affidabilita: number | null;
+  allineamento: "COERENTE" | "PARZIALE" | "DISCORDANTE" | "NON VERIFICATA";
+  /** zero termico di consenso: UN solo valore (m s.l.m.), arrotondato a 50 m */
+  zeroTermicoM: number | null;
 }
 
 /** Le 5 voci del report dell'analisi meteo, già in italiano semplice. */
@@ -231,8 +246,6 @@ export interface LocandinaData {
   cumuliPomeriggio: string;
   termicheWindow: string;
   termicheQuota: string;
-  cape: string;
-  liftedIndex: string;
   rischioTemporali: string;
   windRows: WindRow[];
   /** "modello" = vento reale interpolato dal sounding hPa · "stima" = estrapolazione dalla legge di potenza */
@@ -402,15 +415,22 @@ export function computeLocandinaData(input: LocandinaInput): LocandinaData {
           : `${Math.round(tMin)}–${Math.round(tMax)} °C`
       : "—";
 
-  /* --- zero termico --- */
-  const flMin = nmin(hours.map((h) => h.freezingLevel));
-  const flMax = nmax(hours.map((h) => h.freezingLevel));
+  /* --- zero termico: UN solo valore (richiesta del proprietario 29/11) ---
+     Niente più intervalli «2950–3200 m»: si pubblica UNA quota, la mediana
+     delle ore del giorno arrotondata a 50 m. Se l'agente controllore ha
+     verificato i dati, vince il consenso fra i modelli (più solido). */
+  const flVals = hours
+    .map((h) => h.freezingLevel)
+    .filter((v): v is number => typeof v === "number" && Number.isFinite(v))
+    .sort((a, b) => a - b);
+  const flMediana = flVals.length ? flVals[Math.floor(flVals.length / 2)] : null;
+  const flMax = flVals.length ? flVals[flVals.length - 1] : null;
   const zeroTermico =
-    flMin != null && flMax != null
-      ? flMax - flMin <= 150
-        ? `${Math.round((flMin + flMax) / 2)} m`
-        : `${Math.round(flMin / 50) * 50}–${Math.round(flMax / 50) * 50} m`
-      : "—";
+    input.datiControllo?.zeroTermicoM != null
+      ? `${input.datiControllo.zeroTermicoM} m`
+      : flMediana != null
+        ? `${Math.round(flMediana / 50) * 50} m`
+        : "—";
 
   /* --- base cumuli (+ pomeriggio) --- */
   const cloudBaseLo = calcCloudBase(elevation, (avg(hours.map((h) => h.temperature)) ?? 12) - 1.5, (avg(hours.map((h) => h.dewPoint)) ?? 4) - 1.5);
@@ -449,35 +469,21 @@ export function computeLocandinaData(input: LocandinaInput): LocandinaData {
   const quotaHi = topRealistico != null ? Math.round((topRealistico + 100) / 50) * 50 : null;
   const termicheQuota = quotaLo != null && quotaHi != null ? `Quota ${quotaLo}–${quotaHi} m` : "Quota —";
 
-  /* --- CAPE / Lifted Index --- */
+  /* --- energia dell'aria (solo per le frasi di valutazione: CAPE e Lifted
+     Index NON compaiono più sul manifestino, gergo incomprensibile 29/11) --- */
   const capeVals = hours.map((h) => h.cape).filter((c): c is number => typeof c === "number");
-  const capeMin = capeVals.length ? Math.min(...capeVals) : null;
   const capeMax = capeVals.length ? Math.max(...capeVals) : null;
-  const r10 = (v: number) => Math.round(v / 10) * 10;
-  const cape =
-    capeMin == null || capeMax == null
-      ? "n.d."
-      : r10(capeMin) === r10(capeMax)
-        ? `${r10(capeMax)} J/kg`
-        : `${r10(capeMin)}–${r10(capeMax)} J/kg`;
-  const liMin = nmin(hours.map((h) => h.liftedIndex));
-  const liftedIndex = liMin != null ? `${liMin > 0 ? "+" : "−"}${itNum(Math.abs(liMin))} K` : "n.d.";
 
   /* --- venti alle quote (5 righe, quota decollo → 4000 m) ---
      PRIORITÀ AL DATO REALE: se il sounding del modello (geopotenziali + venti
      ai livelli hPa) è disponibile, il vento a ogni quota è interpolato DAL
      MODELLO, non estrapolato. Senza sounding si ricade sulla stima. */
   const realSounding = input.sounding && input.sounding.source === "modello" && input.sounding.hours.length ? input.sounding : null;
-  /* Le quote della tabella venti restano entro la quota utile del volo
-     (il top termico dichiarato, al più 3000 m): niente righe a 4000 m per un
-     decollo da 2000 m — i numeri scritti devono tornare con i dati reali. */
-  const windCap = Math.max(elevation + 500, Math.min(topRealistico != null ? topRealistico : elevation + 1000, 3000));
-  const stepWind = Math.max(100, Math.ceil((windCap - elevation) / 4 / 50) * 50);
-  const levels: number[] = [elevation];
-  for (let i = 1; i < 5; i++) {
-    const q = Math.min(windCap, Math.round((elevation + i * stepWind) / 50) * 50);
-    if (q > levels[levels.length - 1]) levels.push(q);
-  }
+  /* Le quote della tabella venti: PASSI FISSI DI 500 m dal decollo in su
+     (richiesta del proprietario 29/11): decollo, +500, +1000, +1500, +2000.
+     Con il sounding del modello ogni riga è il vento REALE interpolato
+     alla quota; senza si stima dal profilo base (nota onesta in tabella). */
+  const levels: number[] = [0, 500, 1000, 1500, 2000].map((s) => elevation + s);
   let anyReal = false;
   const windRows: WindRow[] = levels.map((L) => {
     const real = realSounding ? windAtAltitudeFromSounding(realSounding, L, hours) : null;
@@ -534,13 +540,18 @@ export function computeLocandinaData(input: LocandinaInput): LocandinaData {
     { range: "≥ 3000 m", name: turbStrong <= 3 ? "Marcata" : "Forte" },
   ];
 
-  /* --- affidabilità e sintesi --- */
-  const completeness = hours.length
-    ? hours.filter((h) => h.temperature != null && h.windSpeed != null).length / hours.length
-    : 0.8;
-  const affidabilitaModello = clamp(Math.round(72 + completeness * 18), 60, 92);
-  const affidabilitaAnalisi = clamp(affidabilitaModello + 5, 0, 95);
-  const affidabilita = `${affidabilitaModello}–${affidabilitaAnalisi}%`;
+  /* --- affidabilità: il numero VERO dell'accordo fra le fonti (29/11) ---
+     Prima era una formula fissa 72–92%: un numero inventato. Ora l'affidabilità
+     è l'accordo reale misurato dall'agente controllore fra modelli indipendenti
+     (ECMWF · ICON · MET Norway); se la verifica non ha risposto si dice
+     onestamente che non c'è stata, senza sparare percentuali. */
+  const dc = input.datiControllo ?? null;
+  const affidabilita: string =
+    dc && dc.affidabilita != null && dc.nomiFonti.length >= 2
+      ? `accordo ${dc.affidabilita}% su ${dc.nomiFonti.length} modelli`
+      : dc && dc.nomiFonti.length >= 1
+        ? "solo Open-Meteo · verifica incrociata non disponibile"
+        : "verifica incrociata non disponibile";
 
   const flyable = input.probabilities.flyable;
   const semaforo: LocandinaData["semaforo"] = flyable >= 70 ? "GO" : flyable >= 45 ? "ATTENZIONE" : "NO GO";
@@ -675,8 +686,6 @@ export function computeLocandinaData(input: LocandinaInput): LocandinaData {
     cumuliPomeriggio,
     termicheWindow,
     termicheQuota,
-    cape,
-    liftedIndex,
     rischioTemporali,
     windRows,
     windSource,
@@ -1649,9 +1658,9 @@ export function buildLocandinaSVG(a: PageAssets): { svg: string; width: number; 
   const s2x = PAD + statW + 16;
   const s3x = s2x + statW + 16;
   const s4x = s3x + statW + 16;
-  out.push(statPanel(s1x, thermometer(s1x + 158, statY + 16, 34), "Temperatura", d.tempRange, `Umido ${d.umidita} · UV ${d.uv}`, false));
+  out.push(statPanel(s1x, thermometer(s1x + 158, statY + 16, 34), "Temperatura", d.tempRange, `Umidità ${d.umidita} · UV ${d.uv}`, false));
   out.push(statPanel(s2x, gaugeIcon(s2x + 156, statY + 18, 32), "Vento a terra", d.ventoDecollo, `Raffiche max ${d.raffiche}`, false));
-  out.push(statPanel(s3x, snowflake(s3x + 174, statY + 32, 15, "#1C58A5"), "Zero termico", d.zeroTermico, "Iso-zero in quota", false));
+  out.push(statPanel(s3x, snowflake(s3x + 174, statY + 32, 15, "#1C58A5"), "Zero termico", d.zeroTermico, "quota con lo 0 °C", false));
   out.push(statPanel(s4x, cloudIcon(s4x + 152, statY + 18, 0.6), "Base cumuli", d.cumuliBase, d.cumuliPomeriggio, true));
 
   /* ============ RIGA TERMICHE + ARIA ============ */
@@ -1674,7 +1683,9 @@ export function buildLocandinaSVG(a: PageAssets): { svg: string; width: number; 
     out.push(`<text x="${aX + 24}" y="${tY + 64 + i * 24}" font-family="${MONT}" font-weight="800" font-size="17.5" fill="#FFFFFF">${esc(ln)}</text>`);
   });
   out.push(`<text x="${aX + 24}" y="${tY + (ariaLines.length > 1 ? 122 : 98)}" font-family="${INTER}" font-weight="600" font-size="13" fill="rgba(255,255,255,0.85)">Visibilità ${esc(d.visibilita)} · Raffiche ${esc(d.raffiche)}</text>`);
-  out.push(`<text x="${aX + 24}" y="${tY + (ariaLines.length > 1 ? 144 : 120)}" font-family="${INTER}" font-weight="600" font-size="12.5" fill="rgba(255,255,255,0.72)">CAPE ${esc(d.cape)} · Lifted Index ${esc(d.liftedIndex)}</text>`);
+  /* 29/11: la riga «CAPE … · Lifted Index …» è stata TOLTA — gergo
+     aeronautico incomprensibile ai piloti; il rischio temporali qui sotto
+     parla già in italiano. */
   out.push(stormCloud(aX + aW - 62, tY + 24, 0.62));
   out.push(`<text x="${aX + 24}" y="${tY + tH - 14}" font-family="${MONT}" font-weight="800" font-size="17" fill="${K.gold}">Rischio Temporali ${esc(d.rischioTemporali)}</text>`);
 
@@ -1687,8 +1698,8 @@ export function buildLocandinaSVG(a: PageAssets): { svg: string; width: number; 
   out.push(whitePanel(PAD, vY, vLw, vH));
   out.push(`<text x="${PAD + 24}" y="${vY + 38}" font-family="${MONT}" font-weight="800" font-size="20" letter-spacing="1.6" fill="${K.blueSolid}">VENTI IN QUOTA</text>`);
   const windSrcNote = d.windSource === "modello"
-    ? "km/h · dati del modello alle quote (media 9–18)"
-    : "km/h · valori stimati dal profilo del modello";
+    ? "km/h · media delle ore 9–18"
+    : "km/h · stima dal profilo del modello";
   out.push(`<text x="${PAD + vLw - 24}" y="${vY + 38}" text-anchor="end" font-family="${INTER}" font-weight="600" font-size="12.5" fill="${K.muted}">${esc(windSrcNote)}</text>`);
   d.windRows.forEach((r, i) => {
     const ry = vY + 72 + i * 34;
@@ -1743,7 +1754,7 @@ export function buildLocandinaSVG(a: PageAssets): { svg: string; width: number; 
   out.push(`<rect x="0" y="${footY}" width="${PAGE_W}" height="4" fill="${K.gold}"/>`);
   const sumSize = fitSize(d.summary, 800, MONT, 40, 26, 1000);
   out.push(`<text x="540" y="${footY + 72}" text-anchor="middle" font-family="${MONT}" font-weight="800" font-size="${sumSize}" fill="#FFFFFF" filter="${TXT_SHADOW}">${esc(d.summary)}</text>`);
-  out.push(`<text x="540" y="${footY + 122}" text-anchor="middle" font-family="${MONT}" font-weight="800" font-size="29" fill="#FFFFFF" filter="${TXT_SHADOW}">Affidabilità <tspan fill="${K.gold}">${esc(d.affidabilita)}</tspan></text>`);
+  out.push(`<text x="540" y="${footY + 122}" text-anchor="middle" font-family="${MONT}" font-weight="800" font-size="27" fill="#FFFFFF" filter="${TXT_SHADOW}">Verifica incrociata dei modelli: <tspan fill="${K.gold}">${esc(d.affidabilita)}</tspan></text>`);
   out.push(`<text x="540" y="${PAGE_H - 14}" text-anchor="middle" font-family="${INTER}" font-weight="600" font-size="15" letter-spacing="1" fill="rgba(255,255,255,0.75)">la-meteo-dei-conigli.vercel.app · Retro: analisi della giornata + windgram del sito</text>`);
 
   const svg = pageSvg(out.join("\n"));
@@ -1882,7 +1893,7 @@ export function buildFlightInfoSVG(a: PageAssets): { svg: string; width: number;
   const footY = PAGE_H - 64;
   out.push(`<rect x="0" y="${footY}" width="${PAGE_W}" height="64" fill="${K.blueDark}"/>`);
   out.push(`<rect x="0" y="${footY}" width="${PAGE_W}" height="4" fill="${K.gold}"/>`);
-  out.push(`<text x="540" y="${footY + 30}" text-anchor="middle" font-family="${MONT}" font-weight="800" font-size="17.5" fill="#FFFFFF">Affidabilità <tspan fill="${K.gold}">${esc(d.affidabilita)}</tspan> · Previsione elaborata alle ${esc(d.modelUpdate)} · la-meteo-dei-conigli.vercel.app</text>`);
+  out.push(`<text x="540" y="${footY + 30}" text-anchor="middle" font-family="${MONT}" font-weight="800" font-size="17.5" fill="#FFFFFF">Verifica incrociata: <tspan fill="${K.gold}">${esc(d.affidabilita)}</tspan> · Elaborata alle ${esc(d.modelUpdate)} · la-meteo-dei-conigli.vercel.app</text>`);
   out.push(`<text x="540" y="${footY + 51}" text-anchor="middle" font-family="${INTER}" font-weight="600" font-size="11.5" letter-spacing="0.6" fill="rgba(255,255,255,0.72)">${a.windgramImage ? "Il grafico del retro è quello della scheda Venti del sito" : "Windgram ricostruito dagli stessi dati della scheda Venti"} · Foto: Unsplash, Explore Savoie</text>`);
 
   const svg = pageSvg(out.join("\n"));
