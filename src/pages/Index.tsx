@@ -73,7 +73,7 @@ function SezioneAlBisogno({ children, altezzaMinima = 340 }: { children: React.R
       {vicino ? (
         children
       ) : (
-        <div className="flex items-center justify-center rounded-2xl border border-slate-700/40 bg-slate-800/20 px-4 text-sm text-slate-500" style={{ minHeight: altezzaMinima }}>
+        <div className="flex items-center justify-center rounded-2xl border border-slate-700/40 bg-slate-800/20 px-4 text-sm text-slate-400" style={{ minHeight: altezzaMinima }}>
           Sezione pronta: si carica quando scorri fino a qui
         </div>
       )}

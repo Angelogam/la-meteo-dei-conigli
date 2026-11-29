@@ -482,7 +482,7 @@ body {
 
 .app-brand-copy small {
   color: #86a7c6;
-  font-size: .63rem;
+  font-size: .75rem;
   font-weight: 750;
   letter-spacing: .16em;
 }
@@ -1858,6 +1858,7 @@ button, a, [role="button"] {
   font-weight: 750;
   opacity: .8;
   letter-spacing: .02em;
+  white-space: nowrap;
 }
 
 .forecast-day-condition {
@@ -2721,12 +2722,16 @@ body {
   font-weight: 800;
   line-height: 1.3;
   letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .flight-section-subtitle {
   margin: .25rem 0 0;
   color: #90a8c0;
   font-size: .75rem;
   line-height: 1.45;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .forecast-days-section .forecast-days-grid {
   display: grid !important;
@@ -3127,7 +3132,7 @@ body {
 .flight-nav-caption {
   padding: .2rem .6rem;
   color: #6f91ad;
-  font-size: .61rem;
+  font-size: .75rem;
   font-weight: 850;
   letter-spacing: .16em;
 }
