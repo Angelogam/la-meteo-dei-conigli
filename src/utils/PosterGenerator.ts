@@ -1257,16 +1257,6 @@ function weatherIcon(x: number, y: number, s: number, icon: "sun" | "cloud" | "r
     default: return iconCloud(x, y, s);
   }
 }
-  const rays = Array.from({ length: 8 }, (_, i) => {
-    const a = (i * Math.PI) / 4;
-    const x1 = x + Math.cos(a) * (r + 4);
-    const y1 = y + Math.sin(a) * (r + 4);
-    const x2 = x + Math.cos(a) * (r + 10);
-    const y2 = y + Math.sin(a) * (r + 10);
-    return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#F5A623" stroke-width="3.4" stroke-linecap="round"/>`;
-  }).join("");
-  return `<g filter="${TXT_SHADOW}"><circle cx="${x}" cy="${y}" r="${r}" fill="#FFD34D" stroke="#F5A623" stroke-width="3"/>${rays}</g>`;
-}
 
 /** Nuvola con fulmine (rischio temporali). */
 function stormCloud(x: number, y: number, s: number): string {
@@ -1668,6 +1658,9 @@ function windgramPanel(a: PageAssets, X: number, Y: number, W: number, H: number
 /* ------------------------------------------------------------------ */
 /* PAGINA 1 — Locandina                                               */
 /* ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------ */
+/* PAGINA 1 — Locandina (nuovo layout a card, professionale)           */
+/* ------------------------------------------------------------------ */
 export function buildLocandinaSVG(a: PageAssets): { svg: string; width: number; height: number } {
   const d = a.data;
   const out: string[] = [];
@@ -1678,49 +1671,46 @@ export function buildLocandinaSVG(a: PageAssets): { svg: string; width: number; 
     <rect x="0" y="0" width="${PAGE_W}" height="${PAGE_H}" fill="url(#bgVeil)"/>
   </g>`);
 
-  /* intestazione (con pillola OGGI/DOMANI se il report riguarda il giorno corrente) */
+  /* intestazione */
   const siteTag = d.province ? `${d.province.toUpperCase()} · DECOLLO ${d.elevation} M S.L.M.` : `DECOLLO ${d.elevation} M S.L.M.`;
   out.push(header("REPORT METEO", d.siteName.toUpperCase(), d.dateShort, siteTag, d.relDay));
 
-  /* ============ RIGA VERDETTO: se piove o se dà bello ============ */
-  const vy = 306;
-  const vh = 146;
-  const lw = 560;
-  const vrx = PAD + lw + 20;
-  const vrw = PAGE_W - PAD - vrx;
-  out.push(whitePanel(PAD, vy, lw, vh));
-  out.push(`<text x="${PAD + 24}" y="${vy + 36}" font-family="${MONT}" font-weight="800" font-size="17" letter-spacing="2" fill="${K.muted}">IL TEMPO AL DECOLLO</text>`);
-  /* icona meteo grande (sole / nuvola / pioggia disegnata) */
-  if (d.tempo.icon === "sun") {
-    out.push(sun(PAD + 58, vy + 88, 24));
-  } else {
-    out.push(stormCloud(PAD + 58, vy + 62, d.tempo.icon === "rain" ? 1 : 0.75));
-  }
+  /* ============ RIGA 1: IL TEMPO AL DECOLLO + GIORNATA DI VOLO ============ */
+  const row1Y = 306;
+  const row1H = 160;
+  const leftW = 560;
+  const rightX = PAD + leftW + 20;
+  const rightW = PAGE_W - PAD - rightX;
+
+  /* Card sinistra: IL TEMPO AL DECOLLO */
+  out.push(whitePanel(PAD, row1Y, leftW, row1H));
+  out.push(`<text x="${PAD + 24}" y="${row1Y + 34}" font-family="${MONT}" font-weight="800" font-size="16" letter-spacing="2" fill="${K.muted}">IL TEMPO AL DECOLLO</text>`);
+  /* icona meteo grande */
+  const iconKey = (d.tempo.icon === "sun" ? "sun" : d.tempo.icon === "rain" ? "rain" : "cloud") as "sun" | "cloud" | "rain" | "storm" | "snow" | "fog";
+  out.push(weatherIcon(PAD + 50, row1Y + 72, 1.6, iconKey as "sun" | "cloud" | "rain" | "storm" | "snow" | "fog"));
   const vCol = d.tempo.verdict === "BELLO" ? "#1D8F5F" : d.tempo.verdict === "PIOVE" ? "#D64545" : "#B97A12";
-  out.push(`<text x="${PAD + 112}" y="${vy + 92}" font-family="${MONT}" font-weight="900" font-size="50" fill="${vCol}">${esc(d.tempo.verdict)}</text>`);
-  const tempoLines = wrapText(d.tempo.sub, 600, 16.5, INTER, lw - 136).slice(0, 2);
+  out.push(`<text x="${PAD + 130}" y="${row1Y + 88}" font-family="${MONT}" font-weight="900" font-size="44" fill="${vCol}">${esc(d.tempo.verdict)}</text>`);
+  const tempoLines = wrapText(d.tempo.sub, 600, 15, INTER, leftW - 150).slice(0, 2);
   tempoLines.forEach((ln, i) => {
-    out.push(`<text x="${PAD + 112}" y="${vy + 118 + i * 23}" font-family="${INTER}" font-weight="600" font-size="16.5" fill="${K.ink}">${esc(ln)}</text>`);
+    out.push(`<text x="${PAD + 130}" y="${row1Y + 112 + i * 20}" font-family="${INTER}" font-weight="600" font-size="15" fill="${K.ink}">${esc(ln)}</text>`);
   });
 
-  out.push(bluePanel(vrx, vy, vrw, vh));
-  out.push(`<text x="${vrx + 24}" y="${vy + 36}" font-family="${MONT}" font-weight="800" font-size="17" letter-spacing="2" fill="${K.gold}">GIORNATA DI VOLO</text>`);
-  const semW = Math.min(textWidth(d.semaforo, 900, 30, MONT) + 46, vrw - 48);
-  out.push(`<rect x="${vrx + 24}" y="${vy + 52}" width="${semW}" height="48" rx="24" fill="#FFFFFF" filter="${SHADOW}"/>`);
-  out.push(`<text x="${vrx + 24 + semW / 2}" y="${vy + 84}" text-anchor="middle" font-family="${MONT}" font-weight="900" font-size="30" fill="${K.navy}">${esc(d.semaforo)}</text>`);
-  /* le due probabilità sotto il badge: fitSize per non uscire mai dal pannello */
-  const pAvail = vrw - 48;
-  const volSize = fitSize(`Volabile ${d.probabilities.flyable}%`, 800, MONT, 21, 13, pAvail);
-  const temSize = fitSize(`Temporali ${d.rischioTemporali}`, 800, MONT, 21, 13, pAvail);
+  /* Card destra: GIORNATA DI VOLO */
+  out.push(bluePanel(rightX, row1Y, rightW, row1H));
+  out.push(`<text x="${rightX + 24}" y="${row1Y + 34}" font-family="${MONT}" font-weight="800" font-size="16" letter-spacing="2" fill="${K.gold}">GIORNATA DI VOLO</text>`);
+  const semW = Math.min(textWidth(d.semaforo, 900, 28, MONT) + 40, rightW - 48);
+  out.push(`<rect x="${rightX + 24}" y="${row1Y + 50}" width="${semW}" height="44" rx="22" fill="#FFFFFF" filter="${SHADOW}"/>`);
+  out.push(`<text x="${rightX + 24 + semW / 2}" y="${row1Y + 80}" text-anchor="middle" font-family="${MONT}" font-weight="900" font-size="28" fill="${K.navy}">${esc(d.semaforo)}</text>`);
+  const pAvail = rightW - 48;
+  const volSize = fitSize(`Volabile ${d.probabilities.flyable}%`, 800, MONT, 18, 12, pAvail);
+  const temSize = fitSize(`Temporali ${d.rischioTemporali}`, 800, MONT, 18, 12, pAvail);
   const pSize = Math.min(volSize, temSize);
-  out.push(`<text x="${vrx + 24}" y="${vy + 122}" font-family="${MONT}" font-weight="800" font-size="${pSize}" fill="#FFFFFF">Volabile ${d.probabilities.flyable}%  ·  Temporali ${esc(d.rischioTemporali)}</text>`);
-  out.push(`<text x="${vrx + 24}" y="${vy + 140}" font-family="${INTER}" font-weight="600" font-size="14" fill="rgba(255,255,255,0.85)">Termiche ${d.probabilities.thermal}% · Vento favorevole ${d.probabilities.wind}%</text>`);
+  out.push(`<text x="${rightX + 24}" y="${row1Y + 116}" font-family="${MONT}" font-weight="800" font-size="${pSize}" fill="#FFFFFF">Volabile ${d.probabilities.flyable}%  ·  Temporali ${esc(d.rischioTemporali)}</text>`);
+  out.push(`<text x="${rightX + 24}" y="${row1Y + 138}" font-family="${INTER}" font-weight="600" font-size="13" fill="rgba(255,255,255,0.85)">Termiche ${d.probabilities.thermal}% · Vento favorevole ${d.probabilities.wind}%</text>`);
 
-  /* ============ RIGA 4 STATISTICHE DEL PILOTA ============
-     Temperatura · Vento a terra · Zero termico · Base cumuli
-     (stile riferimento: icona, etichetta, valore grande, sottotitolo) */
-  const statY = 470;
-  const statH = 124;
+  /* ============ RIGA 2: 4 STATISTICHE ============ */
+  const statY = row1Y + row1H + 16;
+  const statH = 110;
   const statW = (PAGE_W - PAD * 2 - 3 * 16) / 4;
   const statPanel = (x: number, icon: string, label: string, value: string, sub: string, isBlue: boolean) => {
     const p: string[] = [];
@@ -1728,115 +1718,124 @@ export function buildLocandinaSVG(a: PageAssets): { svg: string; width: number; 
     const labCol = isBlue ? "rgba(255,255,255,0.82)" : K.muted;
     const valCol = isBlue ? "#FFFFFF" : K.navy;
     const subCol = isBlue ? "rgba(255,255,255,0.72)" : K.muted;
-    const vSize = fitSize(value, 900, MONT, value.length > 9 ? 26 : 31, 17, statW - 30);
+    const vSize = fitSize(value, 900, MONT, value.length > 9 ? 24 : 28, 16, statW - 24);
     p.push(icon);
-    p.push(`<text x="${x + 22}" y="${statY + 62}" font-family="${INTER}" font-weight="700" font-size="12" letter-spacing="1.2" fill="${labCol}">${esc(label.toUpperCase())}</text>`);
-    p.push(`<text x="${x + 22}" y="${statY + 96}" font-family="${MONT}" font-weight="900" font-size="${vSize}" fill="${valCol}">${esc(value)}</text>`);
-    p.push(`<text x="${x + 22}" y="${statY + 114}" font-family="${INTER}" font-weight="600" font-size="11.5" fill="${subCol}">${esc(sub)}</text>`);
+    p.push(`<text x="${x + 18}" y="${statY + 52}" font-family="${INTER}" font-weight="700" font-size="11" letter-spacing="1.2" fill="${labCol}">${esc(label.toUpperCase())}</text>`);
+    p.push(`<text x="${x + 18}" y="${statY + 82}" font-family="${MONT}" font-weight="900" font-size="${vSize}" fill="${valCol}">${esc(value)}</text>`);
+    p.push(`<text x="${x + 18}" y="${statY + 100}" font-family="${INTER}" font-weight="600" font-size="10.5" fill="${subCol}">${esc(sub)}</text>`);
     return p.join("");
   };
   const s1x = PAD;
   const s2x = PAD + statW + 16;
   const s3x = s2x + statW + 16;
   const s4x = s3x + statW + 16;
-  out.push(statPanel(s1x, thermometer(s1x + 158, statY + 16, 34), "Temperatura", d.tempRange, `Umidità ${d.umidita} · UV ${d.uv}`, false));
-  out.push(statPanel(s2x, gaugeIcon(s2x + 156, statY + 18, 32), "Vento a terra", d.ventoDecollo, `Raffiche max ${d.raffiche}`, false));
-  out.push(statPanel(s3x, snowflake(s3x + 174, statY + 32, 15, "#1C58A5"), "Zero termico", d.zeroTermico, "quota con lo 0 °C", false));
-  out.push(statPanel(s4x, cloudIcon(s4x + 152, statY + 18, 0.6), "Base cumuli", d.cumuliBase, d.cumuliPomeriggio, true));
+  out.push(statPanel(s1x, thermometer(s1x + statW - 40, statY + 12, 28), "Temperatura", d.tempRange, `Umidità ${d.umidita} · UV ${d.uv}`, false));
+  out.push(statPanel(s2x, gaugeIcon(s2x + statW - 38, statY + 14, 28), "Vento a terra", d.ventoDecollo, `Raffiche max ${d.raffiche}`, false));
+  out.push(statPanel(s3x, snowflake(s3x + statW - 30, statY + 28, 12, "#1C58A5"), "Zero termico", d.zeroTermico, "quota con lo 0 °C", false));
+  out.push(statPanel(s4x, cloudIcon(s4x + statW - 36, statY + 14, 0.5), "Base cumuli", d.cumuliBase, d.cumuliPomeriggio, true));
 
-  /* ============ RIGA TERMICHE + ARIA ============ */
-  const tY = 610;
-  const tH = 180;
-  const tLw = 560;
-  const aX = PAD + tLw + 20;
-  const aW = PAGE_W - PAD - aX;
-  out.push(whitePanel(PAD, tY, tLw, tH));
-  out.push(`<text x="${PAD + 24}" y="${tY + 36}" font-family="${MONT}" font-weight="800" font-size="18" letter-spacing="1.6" fill="${K.blueSolid}">TERMICHE</text>`);
-  out.push(`<text x="${PAD + 24}" y="${tY + 78}" font-family="${MONT}" font-weight="900" font-size="42" fill="${K.navy}">${esc(d.termicheWindow)}</text>`);
-  out.push(`<text x="${PAD + 24}" y="${tY + 104}" font-family="${MONT}" font-weight="800" font-size="19" fill="${K.muted}">${esc(d.termicheQuota.toUpperCase())}</text>`);
-  out.push(thermalArea(PAD + 24, tY + 114, tLw - 48, 50, d.bestBars));
-  out.push(`<text x="${PAD + tLw - 24}" y="${tY + 36}" text-anchor="end" font-family="${INTER}" font-weight="600" font-size="12" letter-spacing="1" fill="${K.muted}">FORZA ${d.fasceTermiche[1]?.lift ?? "—"}</text>`);
+  /* ============ RIGA 3: TERMICHE (con grafico a barre) + L'ARIA DI OGGI ============ */
+  const row3Y = statY + statH + 16;
+  const row3H = 260;
+  const thermW = 560;
+  const airX = PAD + thermW + 20;
+  const airW = PAGE_W - PAD - airX;
 
-  out.push(bluePanel(aX, tY, aW, tH));
-  out.push(`<text x="${aX + 24}" y="${tY + 34}" font-family="${MONT}" font-weight="800" font-size="17" letter-spacing="1.6" fill="${K.gold}">L'ARIA DI OGGI</text>`);
-  const ariaLines = wrapText(d.ariaPlain, 600, 17.5, MONT, aW - 120).slice(0, 2);
+  out.push(whitePanel(PAD, row3Y, thermW, row3H));
+  out.push(`<text x="${PAD + 24}" y="${row3Y + 32}" font-family="${MONT}" font-weight="800" font-size="16" letter-spacing="2" fill="${K.blueSolid}">TERMICHE</text>`);
+  out.push(`<text x="${PAD + 24}" y="${row3Y + 72}" font-family="${MONT}" font-weight="900" font-size="36" fill="${K.navy}">${esc(d.termicheWindow)}</text>`);
+  out.push(`<text x="${PAD + 24}" y="${row3Y + 96}" font-family="${MONT}" font-weight="800" font-size="16" fill="${K.muted}">${esc(d.termicheQuota.toUpperCase())}</text>`);
+  out.push(`<text x="${PAD + thermW - 24}" y="${row3Y + 32}" text-anchor="end" font-family="${INTER}" font-weight="600" font-size="11" letter-spacing="1" fill="${K.muted}">FORZA ${d.fasceTermiche[1]?.lift ?? "—"}</text>`);
+
+  /* grafico a barre termiche 9–19 */
+  const chartX = PAD + 24;
+  const chartY = row3Y + 110;
+  const chartW = thermW - 48;
+  const chartH = 100;
+  const bars = d.bestBars;
+  const n = Math.max(4, bars.length);
+  const slot = chartW / n;
+  const maxR = Math.max(1, ...bars.map((b) => b.rateo));
+  /* linea base cumuli */
+  const cbY = chartY + chartH - (0.6 * (chartH - 8)); // approssimativa
+  out.push(`<line x1="${chartX}" y1="${cbY.toFixed(1)}" x2="${chartX + chartW}" y2="${cbY.toFixed(1)}" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="6 4" opacity="0.7"/>`);
+  out.push(`<text x="${chartX + chartW + 4}" y="${cbY + 4}" font-family="${INTER}" font-weight="700" font-size="9" fill="#3b82f6">Base cumuli</text>`);
+  bars.forEach((b, i) => {
+    const bh = (b.rateo / maxR) * (chartH - 8);
+    const bx = chartX + slot * i + slot * 0.15;
+    const bw = slot * 0.7;
+    const by = chartY + chartH - bh;
+    const color = b.rateo >= 2 ? "#22c55e" : b.rateo >= 1 ? "#84cc16" : b.rateo >= 0.5 ? "#eab308" : "#94a3b8";
+    out.push(`<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${color}" opacity="0.9"/>`);
+    out.push(`<text x="${(bx + bw / 2).toFixed(1)}" y="${(by - 4).toFixed(1)}" text-anchor="middle" font-family="${MONT}" font-weight="800" font-size="9" fill="${K.ink}">${b.rateo.toFixed(1)}</text>`);
+    out.push(`<text x="${(bx + bw / 2).toFixed(1)}" y="${(chartY + chartH + 14).toFixed(1)}" text-anchor="middle" font-family="${INTER}" font-weight="600" font-size="9" fill="${K.muted}">${b.ora}:00</text>`);
+  });
+  out.push(`<text x="${chartX}" y="${chartY - 4}" font-family="${INTER}" font-weight="600" font-size="9" fill="${K.muted}">m/s</text>`);
+
+  out.push(bluePanel(airX, row3Y, airW, row3H));
+  out.push(`<text x="${airX + 24}" y="${row3Y + 32}" font-family="${MONT}" font-weight="800" font-size="16" letter-spacing="2" fill="${K.gold}">L'ARIA DI OGGI</text>`);
+  const ariaLines = wrapText(d.ariaPlain, 600, 16, MONT, airW - 48).slice(0, 3);
   ariaLines.forEach((ln, i) => {
-    out.push(`<text x="${aX + 24}" y="${tY + 64 + i * 24}" font-family="${MONT}" font-weight="800" font-size="17.5" fill="#FFFFFF">${esc(ln)}</text>`);
+    out.push(`<text x="${airX + 24}" y="${row3Y + 64 + i * 22}" font-family="${MONT}" font-weight="800" font-size="16" fill="#FFFFFF">${esc(ln)}</text>`);
   });
-  out.push(`<text x="${aX + 24}" y="${tY + (ariaLines.length > 1 ? 122 : 98)}" font-family="${INTER}" font-weight="600" font-size="13" fill="rgba(255,255,255,0.85)">Visibilità ${esc(d.visibilita)} · Raffiche ${esc(d.raffiche)}</text>`);
-  /* 29/11: la riga «CAPE … · Lifted Index …» è stata TOLTA — gergo
-     aeronautico incomprensibile ai piloti; il rischio temporali qui sotto
-     parla già in italiano. */
-  out.push(stormCloud(aX + aW - 62, tY + 24, 0.62));
-  out.push(`<text x="${aX + 24}" y="${tY + tH - 14}" font-family="${MONT}" font-weight="800" font-size="17" fill="${K.gold}">Rischio Temporali ${esc(d.rischioTemporali)}</text>`);
+  out.push(`<text x="${airX + 24}" y="${row3Y + (ariaLines.length > 2 ? 140 : ariaLines.length > 1 ? 118 : 96)}" font-family="${INTER}" font-weight="600" font-size="12" fill="rgba(255,255,255,0.85)">Visibilità ${esc(d.visibilita)} · Raffiche ${esc(d.raffiche)}</text>`);
+  const iconKey2 = (d.tempo.icon === "sun" ? "sun" : d.tempo.icon === "rain" ? "rain" : "cloud") as "sun" | "cloud" | "rain" | "storm" | "snow" | "fog";
+  out.push(weatherIcon(airX + airW - 55, row3Y + 30, 1.1, iconKey2 as "sun" | "cloud" | "rain" | "storm" | "snow" | "fog"));
+  out.push(`<text x="${airX + 24}" y="${row3Y + row3H - 16}" font-family="${MONT}" font-weight="800" font-size="16" fill="${K.gold}">Rischio Temporali ${esc(d.rischioTemporali)}</text>`);
 
-  /* ============ RIGA VENTI IN QUOTA + FINESTRA DI VOLO ============ */
-  const vY = 806;
-  const vH = 250;
-  const vLw = 560;
-  const fX = PAD + vLw + 20;
-  const fW = PAGE_W - PAD - fX;
-  out.push(whitePanel(PAD, vY, vLw, vH));
-  out.push(`<text x="${PAD + 24}" y="${vY + 38}" font-family="${MONT}" font-weight="800" font-size="20" letter-spacing="1.6" fill="${K.blueSolid}">VENTI IN QUOTA</text>`);
-  const windSrcNote = d.windSource === "modello"
-    ? "km/h · media delle ore 9–18"
-    : "km/h · stima dal profilo del modello";
-  out.push(`<text x="${PAD + vLw - 24}" y="${vY + 38}" text-anchor="end" font-family="${INTER}" font-weight="600" font-size="12.5" fill="${K.muted}">${esc(windSrcNote)}</text>`);
+  /* ============ RIGA 4: VENTI IN QUOTA + FINESTRA DI VOLO ============ */
+  const row4Y = row3Y + row3H + 16;
+  const row4H = 420;
+  const windW = 560;
+  const winX = PAD + windW + 20;
+  const winW = PAGE_W - PAD - winX;
+
+  out.push(whitePanel(PAD, row4Y, windW, row4H));
+  out.push(`<text x="${PAD + 24}" y="${row4Y + 32}" font-family="${MONT}" font-weight="800" font-size="18" letter-spacing="1.6" fill="${K.blueSolid}">VENTI IN QUOTA</text>`);
+  const windSrcNote = d.windSource === "modello" ? "km/h · media delle ore 9–18" : "km/h · stima dal profilo del modello";
+  out.push(`<text x="${PAD + windW - 24}" y="${row4Y + 32}" text-anchor="end" font-family="${INTER}" font-weight="600" font-size="11" fill="${K.muted}">${esc(windSrcNote)}</text>`);
   d.windRows.forEach((r, i) => {
-    const ry = vY + 72 + i * 34;
-    if (i > 0) out.push(`<line x1="${PAD + 22}" y1="${ry - 9}" x2="${PAD + vLw - 22}" y2="${ry - 9}" stroke="${K.line}" stroke-width="1"/>`);
-    out.push(`<text x="${PAD + 26}" y="${ry + 5}" font-family="${MONT}" font-weight="800" font-size="18" fill="${K.navy}">${r.quota} m</text>`);
-    out.push(`<text x="${PAD + 168}" y="${ry + 5}" font-family="${MONT}" font-weight="800" font-size="18" fill="${K.blueSolid}">${esc(r.dir)}</text>`);
-    const spSize = fitSize(`${r.speedMin}–${r.speedMax} km/h`, 800, MONT, 19, 14, 160);
-    out.push(`<text x="${PAD + 244}" y="${ry + 5}" font-family="${MONT}" font-weight="800" font-size="${spSize}" fill="${K.ink}">${r.speedMin}–${r.speedMax} km/h</text>`);
-    /* freccia orientata secondo la direzione reale del flusso in quota */
-    out.push(windArrow(PAD + vLw - 74, ry - 8, 46, 18, r.dirDeg));
+    const ry = row4Y + 56 + i * 21;
+    if (i > 0) out.push(`<line x1="${PAD + 20}" y1="${ry - 4}" x2="${PAD + windW - 20}" y2="${ry - 4}" stroke="${K.line}" stroke-width="0.8"/>`);
+    out.push(`<text x="${PAD + 22}" y="${ry + 4}" font-family="${MONT}" font-weight="800" font-size="14" fill="${K.navy}">${r.quota} m</text>`);
+    out.push(`<text x="${PAD + 130}" y="${ry + 4}" font-family="${MONT}" font-weight="800" font-size="14" fill="${K.blueSolid}">${esc(r.dir)}</text>`);
+    out.push(`<text x="${PAD + 220}" y="${ry + 4}" font-family="${MONT}" font-weight="800" font-size="13" fill="${K.ink}">${r.speedMin}–${r.speedMax} km/h</text>`);
+    out.push(windArrow(PAD + windW - 55, ry - 6, 36, 14, r.dirDeg));
   });
 
-  out.push(bluePanel(fX, vY, fW, vH));
-  out.push(clock(fX + 64, vY + 74, 40, -60, 15));
-  out.push(`<text x="${fX + 122}" y="${vY + 36}" font-family="${MONT}" font-weight="800" font-size="16" letter-spacing="1.4" fill="${K.gold}">FINESTRA DI VOLO</text>`);
-  /* l'etichetta rispetta il verdetto del giorno: su giornate no/da monitorare
-     la finestra resta «la migliore possibile», non «ottimale» (niente messaggi
-     contraddittori per il pilota) */
+  out.push(bluePanel(winX, row4Y, winW, row4H));
+  out.push(clock(winX + 50, row4Y + 60, 32, -60, 15));
+  out.push(`<text x="${winX + 100}" y="${row4Y + 32}" font-family="${MONT}" font-weight="800" font-size="14" letter-spacing="1.4" fill="${K.gold}">FINESTRA DI VOLO</text>`);
   const windowLabel = d.probabilities.flyable >= 65 ? "OTTIMALE" : "LA MIGLIORE";
-  const wlSize = fitSize(windowLabel, 900, MONT, 40, 26, fW - 150);
-  out.push(`<text x="${fX + 122}" y="${vY + 76}" font-family="${MONT}" font-weight="900" font-size="${wlSize}" fill="#FFFFFF">${windowLabel}</text>`);
-  const fwSize = fitSize(d.finestra, 900, MONT, 44, 30, fW - 60);
-  out.push(`<text x="${fX + 24}" y="${vY + 136}" font-family="${MONT}" font-weight="900" font-size="${fwSize}" fill="#FFFFFF" filter="${TXT_SHADOW}">${esc(d.finestra)}</text>`);
-  out.push(`<text x="${fX + 24}" y="${vY + 162}" font-family="${MONT}" font-weight="800" font-size="19" fill="#FFFFFF">${esc(d.finestraQuota)}</text>`);
-  const xcLabel2 = `Cross: ${d.cross.verdict}${d.cross.km !== "—" ? ` · ${d.cross.km}` : ""}`;
-  const xcW2 = Math.min(textWidth(xcLabel2, 800, 18, MONT) + 26, fW - 48);
-  out.push(`<rect x="${fX + 24}" y="${vY + 178}" width="${xcW2}" height="36" rx="10" fill="rgba(255,211,77,0.95)" filter="${SHADOW}"/>`);
-  out.push(`<text x="${fX + 24 + xcW2 / 2}" y="${vY + 202}" text-anchor="middle" font-family="${MONT}" font-weight="800" font-size="17.5" fill="${K.navy}">${esc(xcLabel2)}</text>`);
-  const noteLines2 = wrapText(d.cross.note, 600, 12.5, INTER, fW - 48).slice(0, 2);
-  noteLines2.forEach((ln, i) => {
-    out.push(`<text x="${fX + 24}" y="${vY + 228 + i * 15}" font-family="${INTER}" font-weight="600" font-size="12" fill="rgba(255,255,255,0.85)">${esc(ln)}</text>`);
+  out.push(`<text x="${winX + 100}" y="${row4Y + 62}" font-family="${MONT}" font-weight="900" font-size="24" fill="#FFFFFF">${windowLabel}</text>`);
+  const fwSize = fitSize(d.finestra, 900, MONT, 36, 24, winW - 40);
+  out.push(`<text x="${winX + 20}" y="${row4Y + 110}" font-family="${MONT}" font-weight="900" font-size="${fwSize}" fill="#FFFFFF" filter="${TXT_SHADOW}">${esc(d.finestra)}</text>`);
+  out.push(`<text x="${winX + 20}" y="${row4Y + 136}" font-family="${MONT}" font-weight="800" font-size="16" fill="#FFFFFF">${esc(d.finestraQuota)}</text>`);
+  const xcLabel = `Cross: ${d.cross.verdict}${d.cross.km !== "—" ? ` · ${d.cross.km}` : ""}`;
+  const xcW = Math.min(textWidth(xcLabel, 800, 16, MONT) + 22, winW - 40);
+  out.push(`<rect x="${winX + 20}" y="${row4Y + 150}" width="${xcW}" height="32" rx="8" fill="rgba(255,211,77,0.95)" filter="${SHADOW}"/>`);
+  out.push(`<text x="${winX + 20 + xcW / 2}" y="${row4Y + 172}" text-anchor="middle" font-family="${MONT}" font-weight="800" font-size="15" fill="${K.navy}">${esc(xcLabel)}</text>`);
+  const noteLines = wrapText(d.cross.note, 600, 11, INTER, winW - 40).slice(0, 3);
+  noteLines.forEach((ln, i) => {
+    out.push(`<text x="${winX + 20}" y="${row4Y + 198 + i * 14}" font-family="${INTER}" font-weight="600" font-size="11" fill="rgba(255,255,255,0.85)">${esc(ln)}</text>`);
   });
-
-  /* ============ TURBOLENZA PER FASCE DI QUOTA ============ */
-  const tbY = 1072;
-  const tbH = 118;
-  out.push(whitePanel(PAD, tbY, PAGE_W - PAD * 2, tbH));
-  out.push(`<text x="${PAD + 24}" y="${tbY + 40}" font-family="${MONT}" font-weight="800" font-size="20" letter-spacing="1.6" fill="${K.blueSolid}">TURBOLENZA</text>`);
+  /* turbolenza */
+  out.push(`<text x="${winX + 20}" y="${row4Y + 260}" font-family="${MONT}" font-weight="800" font-size="14" letter-spacing="1.4" fill="${K.gold}">TURBOLENZA</text>`);
   d.turbolenza.forEach((t, i) => {
-    const colX = PAD + 250 + i * 260;
-    out.push(`<text x="${colX}" y="${tbY + 40}" font-family="${INTER}" font-weight="600" font-size="14.5" fill="${K.muted}">${esc(t.range)}</text>`);
-    out.push(`<text x="${colX}" y="${tbY + 74}" font-family="${MONT}" font-weight="900" font-size="24" fill="${K.navy}">${esc(t.name)}</text>`);
-    if (i < d.turbolenza.length - 1) {
-      out.push(`<line x1="${colX + 220}" y1="${tbY + 20}" x2="${colX + 220}" y2="${tbY + 90}" stroke="${K.line}" stroke-width="1.2"/>`);
-    }
+    const ty = row4Y + 282 + i * 36;
+    out.push(`<text x="${winX + 20}" y="${ty}" font-family="${INTER}" font-weight="600" font-size="12" fill="rgba(255,255,255,0.8)">${esc(t.range)}</text>`);
+    out.push(`<text x="${winX + winW - 20}" y="${ty}" text-anchor="end" font-family="${MONT}" font-weight="900" font-size="14" fill="#FFFFFF">${esc(t.name)}</text>`);
   });
-  out.push(`<text x="${PAGE_W - PAD - 24}" y="${tbY + tbH - 18}" text-anchor="end" font-family="${INTER}" font-weight="600" font-size="12.5" fill="${K.muted}">Stima dalle raffiche massime del modello · ${esc(d.notaPilota ? "previsione Open-Meteo elaborata alle " + d.modelUpdate : "elaborato alle " + d.modelUpdate)}</text>`);
+  out.push(`<text x="${winX + 20}" y="${row4Y + row4H - 14}" font-family="${INTER}" font-weight="500" font-size="9" fill="rgba(255,255,255,0.6)">${esc(d.affidabilita)}</text>`);
 
-  /* ---- banda finale: sintesi + affidabilità ---- */
-  const footY = PAGE_H - 168;
-  out.push(`<rect x="0" y="${footY}" width="${PAGE_W}" height="168" fill="${K.blueDark}" filter="${SHADOW}"/>`);
-  out.push(`<rect x="0" y="${footY}" width="${PAGE_W}" height="4" fill="${K.gold}"/>`);
-  const sumSize = fitSize(d.summary, 800, MONT, 40, 26, 1000);
-  out.push(`<text x="540" y="${footY + 72}" text-anchor="middle" font-family="${MONT}" font-weight="800" font-size="${sumSize}" fill="#FFFFFF" filter="${TXT_SHADOW}">${esc(d.summary)}</text>`);
-  out.push(`<text x="540" y="${footY + 122}" text-anchor="middle" font-family="${MONT}" font-weight="800" font-size="27" fill="#FFFFFF" filter="${TXT_SHADOW}">Verifica incrociata dei modelli: <tspan fill="${K.gold}">${esc(d.affidabilita)}</tspan></text>`);
-  out.push(`<text x="540" y="${PAGE_H - 14}" text-anchor="middle" font-family="${INTER}" font-weight="600" font-size="15" letter-spacing="1" fill="rgba(255,255,255,0.75)">la-meteo-dei-conigli.vercel.app · Retro: analisi della giornata + windgram del sito</text>`);
+  /* ============ FOOTER ============ */
+  const footY = PAGE_H - 120;
+  out.push(`<rect x="0" y="${footY}" width="${PAGE_W}" height="120" fill="${K.blueDark}" filter="${SHADOW}"/>`);
+  out.push(`<rect x="0" y="${footY}" width="${PAGE_W}" height="3" fill="${K.gold}"/>`);
+  const sumSize = fitSize(d.summary, 800, MONT, 32, 22, PAGE_W - 80);
+  out.push(`<text x="540" y="${footY + 48}" text-anchor="middle" font-family="${MONT}" font-weight="800" font-size="${sumSize}" fill="#FFFFFF" filter="${TXT_SHADOW}">${esc(d.summary)}</text>`);
+  out.push(`<text x="540" y="${footY + 80}" text-anchor="middle" font-family="${MONT}" font-weight="800" font-size="20" fill="#FFFFFF" filter="${TXT_SHADOW}">Verifica incrociata dei modelli: <tspan fill="${K.gold}">${esc(d.affidabilita)}</tspan></text>`);
+  out.push(`<text x="540" y="${PAGE_H - 12}" text-anchor="middle" font-family="${INTER}" font-weight="600" font-size="13" letter-spacing="1" fill="rgba(255,255,255,0.7)">la-meteo-dei-conigli.vercel.app · Retro: analisi della giornata + windgram del sito</text>`);
 
   const svg = pageSvg(out.join("\n"));
   return { svg, width: PAGE_W, height: PAGE_H };
