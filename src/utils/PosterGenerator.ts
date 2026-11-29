@@ -126,19 +126,27 @@ const PAD = 48;
 const MONT = "'Montserrat','Helvetica Neue',Arial,sans-serif";
 const INTER = "'Inter','Helvetica Neue',Arial,sans-serif";
 
-/* Palette del riferimento */
+/* Palette professionale meteorologia outdoor */
 const K = {
-  blue: "rgba(28, 88, 165, 0.93)",
-  blueSolid: "#1C58A5",
-  blueDark: "rgba(11, 48, 99, 0.85)",
-  navy: "#123B6D",
-  ink: "#1B2A4A",
-  red: "#D62828",
-  gold: "#FFD34D",
-  goldDeep: "#F0B429",
+  blueDeep: "#0B2545",
+  blueSky: "#2F80ED",
+  blueLight: "#56CCF2",
+  green: "#27AE60",
+  yellow: "#F2C94C",
+  orange: "#F2994A",
+  red: "#EB5757",
   white: "#FFFFFF",
-  line: "rgba(18, 59, 109, 0.16)",
-  muted: "#5A6B7E",
+  gray: "#6B7280",
+  bg: "#F8FAFC",
+  blue: "rgba(47, 128, 237, 0.93)",
+  blueSolid: "#2F80ED",
+  blueDark: "rgba(11, 37, 69, 0.95)",
+  navy: "#0B2545",
+  ink: "#1B2A4A",
+  gold: "#F2C94C",
+  goldDeep: "#F2994A",
+  line: "rgba(11, 37, 69, 0.12)",
+  muted: "#6B7280",
 };
 
 export function esc(v: string): string {
