@@ -1179,8 +1179,84 @@ function thermometer(x: number, y: number, h: number): string {
   </g>`;
 }
 
-/** Sole giallo con raggi. */
-function sun(x: number, y: number, r: number): string {
+/** Sole professionale con raggi e gradiente. */
+function iconSun(x: number, y: number, r: number): string {
+  const rays = Array.from({ length: 12 }, (_, i) => {
+    const a = (i * Math.PI) / 6;
+    const x1 = x + Math.cos(a) * (r + 3);
+    const y1 = y + Math.sin(a) * (r + 3);
+    const x2 = x + Math.cos(a) * (r + 11);
+    const y2 = y + Math.sin(a) * (r + 11);
+    return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#F59E0B" stroke-width="2.8" stroke-linecap="round" opacity="0.9"/>`;
+  }).join("");
+  return `<g filter="${TXT_SHADOW}">
+    <circle cx="${x}" cy="${y}" r="${r + 6}" fill="rgba(251,191,36,0.15)"/>
+    <circle cx="${x}" cy="${y}" r="${r}" fill="#FBBF24" stroke="#F59E0B" stroke-width="2.5"/>
+    <circle cx="${x - r * 0.3}" cy="${y - r * 0.3}" r="${r * 0.25}" fill="#FDE68A" opacity="0.7"/>
+    ${rays}
+  </g>`;
+}
+
+/** Nuvola professionale. */
+function iconCloud(x: number, y: number, s: number, color = "#FFFFFF"): string {
+  return `<g transform="translate(${x},${y}) scale(${s})" filter="${TXT_SHADOW}">
+    <path d="M15 30 a10 10 0 0 1 1.5-19.8 A13 13 0 0 1 44 6.6 A9.5 9.5 0 0 1 52 24 a8 8 0 0 1-4 7 Z"
+      fill="${color}" stroke="rgba(18,59,109,0.3)" stroke-width="2" stroke-linejoin="round"/>
+    <ellipse cx="30" cy="18" rx="12" ry="8" fill="rgba(255,255,255,0.3)"/>
+  </g>`;
+}
+
+/** Pioggia con gocce. */
+function iconRain(x: number, y: number, s: number): string {
+  return `<g transform="translate(${x},${y}) scale(${s})" filter="${TXT_SHADOW}">
+    <path d="M15 22 a10 10 0 0 1 1.5-19.8 A13 13 0 0 1 44 -1.4 A9.5 9.5 0 0 1 52 16 a8 8 0 0 1-4 7 Z"
+      fill="#94A3B8" stroke="rgba(18,59,109,0.3)" stroke-width="2" stroke-linejoin="round"/>
+    ${[12, 24, 36, 48].map(cx => `<path d="M${cx} 30 Q${cx} 34 ${cx} 38" stroke="#3B82F6" stroke-width="2.5" stroke-linecap="round" fill="none"/>`).join("")}
+  </g>`;
+}
+
+/** Temporale con fulmine. */
+function iconStorm(x: number, y: number, s: number): string {
+  return `<g transform="translate(${x},${y}) scale(${s})" filter="${TXT_SHADOW}">
+    <path d="M15 22 a10 10 0 0 1 1.5-19.8 A13 13 0 0 1 44 -1.4 A9.5 9.5 0 0 1 52 16 a8 8 0 0 1-4 7 Z"
+      fill="#475569" stroke="rgba(18,59,109,0.3)" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M32 26 L24 40 L30 40 L26 52 L40 36 L33 36 L37 26 Z" fill="#FBBF24" stroke="#F59E0B" stroke-width="1.4" stroke-linejoin="round"/>
+  </g>`;
+}
+
+/** Neve con fiocchi. */
+function iconSnow(x: number, y: number, s: number): string {
+  return `<g transform="translate(${x},${y}) scale(${s})" filter="${TXT_SHADOW}">
+    <path d="M15 22 a10 10 0 0 1 1.5-19.8 A13 13 0 0 1 44 -1.4 A9.5 9.5 0 0 1 52 16 a8 8 0 0 1-4 7 Z"
+      fill="#CBD5E1" stroke="rgba(18,59,109,0.3)" stroke-width="2" stroke-linejoin="round"/>
+    ${[[18,30],[28,34],[38,28],[48,32]].map(([cx,cy]) => `<g stroke="#93C5FD" stroke-width="1.8" stroke-linecap="round">
+      <line x1="${cx-4}" y1="${cy}" x2="${cx+4}" y2="${cy}"/>
+      <line x1="${cx}" y1="${cy-4}" x2="${cx}" y2="${cy+4}"/>
+      <line x1="${cx-3}" y1="${cy-3}" x2="${cx+3}" y2="${cy+3}"/>
+      <line x1="${cx-3}" y1="${cy+3}" x2="${cx+3}" y2="${cy-3}"/>
+    </g>`).join("")}
+  </g>`;
+}
+
+/** Nebbia. */
+function iconFog(x: number, y: number, s: number): string {
+  return `<g transform="translate(${x},${y}) scale(${s})" filter="${TXT_SHADOW}">
+    ${[0,1,2,3].map(i => `<line x1="8" y1="${10 + i*8}" x2="56" y2="${10 + i*8}" stroke="#94A3B8" stroke-width="3" stroke-linecap="round" opacity="${0.9 - i*0.15}"/>`).join("")}
+  </g>`;
+}
+
+/** Icona meteo in base alla condizione (italiano). */
+function weatherIcon(x: number, y: number, s: number, icon: "sun" | "cloud" | "rain" | "storm" | "snow" | "fog"): string {
+  switch (icon) {
+    case "sun": return iconSun(x, y, s);
+    case "cloud": return iconCloud(x, y, s);
+    case "rain": return iconRain(x, y, s);
+    case "storm": return iconStorm(x, y, s);
+    case "snow": return iconSnow(x, y, s);
+    case "fog": return iconFog(x, y, s);
+    default: return iconCloud(x, y, s);
+  }
+}
   const rays = Array.from({ length: 8 }, (_, i) => {
     const a = (i * Math.PI) / 4;
     const x1 = x + Math.cos(a) * (r + 4);
