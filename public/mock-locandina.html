@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mock Locandina v2 — Meteo dei Conigli</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: #0a1628;
+    color: #e2e8f0;
+    padding: 24px;
+  }
+  .page {
+    max-width: 1100px;
+    margin: 0 auto;
+    background: linear-gradient(160deg, #0d1a2e 0%, #091223 100%);
+    border-radius: 24px;
+    padding: 36px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  .header .chip {
+    display: inline-block;
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: #1e3a5f;
+    font-weight: 900;
+    font-size: 13px;
+    letter-spacing: 2.5px;
+    padding: 6px 22px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+  }
+  .header h1 {
+    font-size: 52px;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: 3px;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.5);
+    margin-bottom: 2px;
+  }
+  .header h2 {
+    font-size: 36px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+  .header .date {
+    font-size: 20px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: 2px;
+  }
+  .header .site {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.8);
+    letter-spacing: 1.5px;
+    margin-top: 2px;
+  }
+  /* Cards */
+  .card {
+    background: rgba(255,255,255,0.96);
+    border-radius: 16px;
+    padding: 20px 24px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+    margin-bottom: 16px;
+  }
+  .card-blue {
+    background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
+    color: #fff;
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.8px;
+    color: #64748b;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .card-blue .card-title { color: rgba(255,255,255,0.75); }
+  .card-value-big {
+    font-size: 32px;
+    font-weight: 900;
+    color: #1e3a5f;
+    line-height: 1.1;
+  }
+  .card-blue .card-value-big { color: #fff; }
+  .card-sub {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 4px;
+  }
+  .card-blue .card-sub { color: rgba(255,255,255,0.75); }
+
+  /* Row layouts */
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+  /* Weather verdict */
+  .verdict-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .weather-icon-big {
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
+  }
+  .verdict-text {
+    font-size: 42px;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .verdict-go { color: #1D8F5F; }
+  .verdict-attention { color: #D97A2B; }
+  .verdict-nogo { color: #A34E44; }
+  .verdict-sub {
+    font-size: 14px;
+    color: #334155;
+    line-height: 1.5;
+    margin-top: 6px;
+  }
+  /* Flight decision badge */
+  .flight-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 12px;
+    padding: 12px 20px;
+    margin-bottom: 8px;
+  }
+  .flight-badge .badge {
+    background: #fff;
+    color: #1e3a8a;
+    font-weight: 900;
+    font-size: 22px;
+    padding: 6px 18px;
+    border-radius: 20px;
+  }
+  .flight-badge .prob {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  /* Stats */
+  .stat-item {
+    text-align: center;
+  }
+  .stat-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: #64748b;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+  .stat-card-blue .stat-label { color: rgba(255,255,255,0.75); }
+  .stat-value {
+    font-size: 22px;
+    font-weight: 900;
+    color: #1e3a5f;
+  }
+  .stat-card-blue .stat-value { color: #fff; }
+  .stat-sub {
+    font-size: 10px;
+    color: #64748b;
+    margin-top: 2px;
+  }
+  .stat-card-blue .stat-sub { color: rgba(255,255,255,0.7); }
+
+  /* Wind table */
+  .wind-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .wind-table th {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #64748b;
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 2px solid #e2e8f0;
+    text-transform: uppercase;
+  }
+  .wind-table td {
+    font-weight: 700;
+    padding: 5px 8px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .wind-table .quota { color: #1e3a5f; }
+  .wind-table .dir { color: #2563eb; }
+  .wind-table .speed { color: #334155; }
+  .wind-table tr:hover { background: #f8fafc; }
+
+  /* Thermal chart */
+  .thermal-section {
+    margin-top: 8px;
+  }
+  .thermal-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 160px;
+    padding: 12px 0 24px;
+    border-bottom: 1px solid #e2e8f0;
+    position: relative;
+  }
+  .thermal-bar-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    justify-content: flex-end;
+  }
+  .thermal-bar {
+    width: 100%;
+    max-width: 40px;
+    background: linear-gradient(180deg, #22c55e 0%, #84cc16 40%, #eab308 100%);
+    border-radius: 6px 6px 0 0;
+    position: relative;
+    transition: height 0.3s;
+  }
+  .thermal-bar-value {
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    color: #334155;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .thermal-bar-label {
+    position: absolute;
+    bottom: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    color: #64748b;
+    font-weight: 600;
+  }
+  .thermal-legend {
+    display: flex;
+    gap: 16px;
+    margin-top: 28px;
+    font-size: 11px;
+    color: #64748b;
+  }
+  .thermal-legend span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .thermal-legend .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+  /* Cloud base line */
+  .cloud-base-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 2px dashed #60a5fa;
+    opacity: 0.6;
+  }
+  .cloud-base-label {
+    position: absolute;
+    right: 4px;
+    font-size: 9px;
+    color: #3b82f6;
+    font-weight: 700;
+    background: #fff;
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+
+  /* Turbulence */
+  .turb-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    text-align: center;
+  }
+  .turb-item .range {
+    font-size: 11px;
+    color: #64748b;
+    margin-bottom: 4px;
+  }
+  .turb-item .level {
+    font-size: 18px;
+    font-weight: 900;
+    color: #1e3a5f;
+  }
+
+  /* Footer */
+  .footer {
+    margin-top: 16px;
+    background: linear-gradient(135deg, #1e3a8a, #1e40af);
+    border-radius: 12px;
+    padding: 18px 24px;
+    text-align: center;
+    color: #fff;
+  }
+  .footer .summary {
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+  .footer .reliability {
+    font-size: 13px;
+    color: #fbbf24;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .footer .url {
+    font-size: 11px;
+    color: rgba(255,255,255,0.65);
+  }
+
+  /* Section titles */
+  .section-title {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 1.8px;
+    color: #2563eb;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .card-blue .section-title { color: #fbbf24; }
+
+  /* Note text */
+  .note {
+    font-size: 11px;
+    color: #64748b;
+    margin-top: 8px;
+    font-style: italic;
+  }
+  .card-blue .note { color: rgba(255,255,255,0.65); }
+
+  /* Explanation box */
+  .explain-box {
+    background: #f0f9ff;
+    border-left: 3px solid #3b82f6;
+    border-radius: 0 8px 8px 0;
+    padding: 10px 14px;
+    margin-top: 10px;
+    font-size: 11px;
+    color: #1e40af;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <!-- Header -->
+  <div class="header">
+    <div class="chip">OGGI</div>
+    <h1>REPORT METEO</h1>
+    <h2>MONTE VANDALINO</h2>
+    <div class="date">LUNEDÌ 30 NOVEMBRE 2026</div>
+    <div class="site">PIEMONTE · DECOLLO 1450 M S.L.M.</div>
+  </div>
+
+  <!-- Weather verdict + Flight decision -->
+  <div class="row-2">
+    <div class="card">
+      <div class="card-title">IL TEMPO AL DECOLLO</div>
+      <div class="verdict-row">
+        <svg class="weather-icon-big" viewBox="0 0 80 80" fill="none">
+          <circle cx="40" cy="40" r="18" fill="#FBBF24" stroke="#F59E0B" stroke-width="2"/>
+          <g stroke="#F59E0B" stroke-width="3" stroke-linecap="round">
+            <line x1="40" y1="8" x2="40" y2="0"/>
+            <line x1="40" y1="72" x2="40" y2="80"/>
+            <line x1="8" y1="40" x2="0" y2="40"/>
+            <line x1="72" y1="40" x2="80" y2="40"/>
+            <line x1="16" y1="16" x2="10" y2="10"/>
+            <line x1="64" y1="16" x2="70" y2="10"/>
+            <line x1="16" y1="64" x2="10" y2="70"/>
+            <line x1="64" y1="64" x2="70" y2="70"/>
+          </g>
+        </svg>
+        <div>
+          <div class="verdict-text verdict-go">BELLO</div>
+          <div class="verdict-sub">Cielo sereno e asciutto, nessun temporale in vista: giornata da volare</div>
+        </div>
+      </div>
+    </div>
+    <div class="card card-blue">
+      <div class="card-title">GIORNATA DI VOLO</div>
+      <div class="flight-badge">
+        <span class="badge">GO</span>
+        <div class="prob">
+          Volabile 82% · Temporali assenti<br>
+          Termiche 75% · Vento favorevole 88%
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 Stats -->
+  <div class="row-4">
+    <div class="card stat-item">
+      <div class="stat-label">Temperatura</div>
+      <div class="stat-value">4–12 °C</div>
+      <div class="stat-sub">Umidità 45% · UV 2</div>
+    </div>
+    <div class="card stat-item">
+      <div class="stat-label">Vento a terra</div>
+      <div class="stat-value">12 km/h NO</div>
+      <div class="stat-sub">Raffiche max 28 km/h</div>
+    </div>
+    <div class="card stat-item">
+      <div class="stat-label">Zero termico</div>
+      <div class="stat-value">2850 m</div>
+      <div class="stat-sub">quota con lo 0 °C</div>
+    </div>
+    <div class="card stat-item stat-card-blue">
+      <div class="stat-label">Base cumuli</div>
+      <div class="stat-value">1650 m</div>
+      <div class="stat-sub">Pomeriggio 1800 m</div>
+    </div>
+  </div>
+
+  <!-- Air + Thermal window -->
+  <div class="row-2">
+    <div class="card card-blue">
+      <div class="card-title">L'ARIA DI OGGI</div>
+      <div style="font-size:16px;font-weight:800;margin-bottom:8px;line-height:1.4;">Aria secca e stabile: cumuli piccoli e ben distanziati, nessun rischio di temporale</div>
+      <div style="font-size:12px;opacity:0.85;">Visibilità > 25 km · Raffiche 28 km/h</div>
+      <div style="margin-top:12px;font-size:14px;font-weight:800;color:#fbbf24;">Rischio Temporali: assenti</div>
+    </div>
+    <div class="card">
+      <div class="card-title">TERMICHE</div>
+      <div class="card-value-big" style="margin-bottom:2px;">11:00 – 15:00</div>
+      <div class="card-sub" style="font-weight:800;color:#2563eb;margin-bottom:10px;">QUOTA 1600–1950 M · FORZA 2.3 m/s</div>
+      <!-- Thermal chart -->
+      <div class="thermal-section">
+        <div class="thermal-chart" style="position:relative;">
+          <div class="cloud-base-line" style="bottom: 90px;">
+            <span class="cloud-base-label" style="bottom:2px;">Base cumuli ~1650m</span>
+          </div>
+          <div class="thermal-bar-wrap"><div class="thermal-bar" style="height:18%"><span class="thermal-bar-value">0.3</span><span class="thermal-bar-label">9:00</span></div></div>
+          <div class="thermal-bar-wrap"><div class="thermal-bar" style="height:35%"><span class="thermal-bar-value">0.8</span><span class="thermal-bar-label">10:00</span></div></div>
+          <div class="thermal-bar-wrap"><div class="thermal-bar" style="height:65%"><span class="thermal-bar-value">1.5</span><span class="thermal-bar-label">11:00</span></div></div>
+          <div class="thermal-bar-wrap"><div class="thermal-bar" style="height:88%"><span class="thermal-bar-value">2.1</span><span class="thermal-bar-label">12:00</span></div></div>
+          <div class="thermal-bar-wrap"><div class="thermal-bar" style="height:100%"><span class="thermal-bar-value">2.3</span><span class="thermal-bar-label">13:00</span></div></div>
+          <div class="thermal-bar-wrap"><div class="thermal-bar" style="height:85%"><span class="thermal-bar-value">2.0</span><span class="thermal-bar-label">14:00</span></div></div>
+          <div class="thermal-bar-wrap"><div class="thermal-bar" style="height:60%"><span class="thermal-bar-value">1.4</span><span class="thermal-bar-label">15:00</span></div></div>
+          <div class="thermal-bar-wrap"><div class="thermal-bar" style="height:30%"><span class="thermal-bar-value">0.7</span><span class="thermal-bar-label">16:00</span></div></div>
+          <div class="thermal-bar-wrap"><div class="thermal-bar" style="height:12%"><span class="thermal-bar-value">0.3</span><span class="thermal-bar-label">17:00</span></div></div>
+          <div class="thermal-bar-wrap"><div class="thermal-bar" style="height:5%"><span class="thermal-bar-value">0.1</span><span class="thermal-bar-label">18:00</span></div></div>
+          <div class="thermal-bar-wrap"><div class="thermal-bar" style="height:2%"><span class="thermal-bar-value">0.0</span><span class="thermal-bar-label">19:00</span></div></div>
+        </div>
+        <div class="thermal-legend">
+          <span><span class="dot" style="background:linear-gradient(180deg,#22c55e,#eab308);"></span> Rateo ascendenza (m/s)</span>
+          <span><span class="dot" style="background:#60a5fa;border:2px dashed #3b82f6;"></span> Base cumuli</span>
+        </div>
+        <div class="explain-box">
+          Le barre mostrano la forza delle termiche ora per ora (m/s). Le termiche più forti sono tra le 12:00 e le 14:00. La linea tratteggiata indica la base delle nuvole: sopra quella quota il cielo è coperto.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wind table (full width) -->
+  <div class="card">
+    <div class="card-title">VENTI IN QUOTA — da 1450 m a 5450 m (step 250 m)</div>
+    <table class="wind-table">
+      <thead><tr><th>Quota (m)</th><th>Direzione</th><th>Velocità (km/h)</th><th>Freccia</th></tr></thead>
+      <tbody>
+        <tr><td class="quota">1450</td><td class="dir">NO (315°)</td><td class="speed">10 – 15</td><td>↗</td></tr>
+        <tr><td class="quota">1700</td><td class="dir">NO (315°)</td><td class="speed">12 – 18</td><td>↗</td></tr>
+        <tr><td class="quota">1950</td><td class="dir">N (360°)</td><td class="speed">15 – 22</td><td>↑</td></tr>
+        <tr><td class="quota">2200</td><td class="dir">N (360°)</td><td class="speed">18 – 25</td><td>↑</td></tr>
+        <tr><td class="quota">2450</td><td class="dir">NE (45°)</td><td class="speed">20 – 28</td><td>↗</td></tr>
+        <tr><td class="quota">2700</td><td class="dir">NE (45°)</td><td class="speed">22 – 30</td><td>↗</td></tr>
+        <tr><td class="quota">2950</td><td class="dir">E (90°)</td><td class="speed">25 – 35</td><td>→</td></tr>
+        <tr><td class="quota">3200</td><td class="dir">E (90°)</td><td class="speed">28 – 38</td><td>→</td></tr>
+        <tr><td class="quota">3450</td><td class="dir">SE (135°)</td><td class="speed">30 – 40</td><td>↘</td></tr>
+        <tr><td class="quota">3700</td><td class="dir">SE (135°)</td><td class="speed">32 – 42</td><td>↘</td></tr>
+        <tr><td class="quota">3950</td><td class="dir">S (180°)</td><td class="speed">35 – 45</td><td>↓</td></tr>
+        <tr><td class="quota">4200</td><td class="dir">S (180°)</td><td class="speed">38 – 48</td><td>↓</td></tr>
+        <tr><td class="quota">4450</td><td class="dir">SO (225°)</td><td class="speed">40 – 50</td><td>↙</td></tr>
+        <tr><td class="quota">4700</td><td class="dir">SO (225°)</td><td class="speed">42 – 52</td><td>↙</td></tr>
+        <tr><td class="quota">4950</td><td class="dir">O (270°)</td><td class="speed">45 – 55</td><td>←</td></tr>
+        <tr><td class="quota">5200</td><td class="dir">O (270°)</td><td class="speed">48 – 58</td><td>←</td></tr>
+        <tr><td class="quota">5450</td><td class="dir">NO (315°)</td><td class="speed">50 – 60</td><td>↗</td></tr>
+      </tbody>
+    </table>
+    <div class="note">km/h · media delle ore 9–18 · vento reale dal modello meteorologico</div>
+  </div>
+
+  <!-- Flight window + Cross -->
+  <div class="row-2">
+    <div class="card card-blue">
+      <div class="card-title">FINESTRA DI VOLO</div>
+      <div style="text-align:center;margin:8px 0 12px;">
+        <div style="font-size:11px;font-weight:700;opacity:0.8;margin-bottom:4px;">OTTIMALE</div>
+        <div style="font-size:44px;font-weight:900;">11:00 – 15:00</div>
+        <div style="font-size:15px;font-weight:800;margin-top:4px;">Quota 1600 – 1950 m</div>
+      </div>
+      <div style="background:rgba(255,211,77,0.95);color:#1e3a5f;font-weight:800;font-size:13px;padding:8px 16px;border-radius:10px;text-align:center;">
+        Cross: XC LOCALE · 15 km
+      </div>
+      <div class="note" style="color:rgba(255,255,255,0.7);">Vento da Nord Ovest, termiche buone fino a 1950 m. Attenzione alle raffiche di pomeriggio.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">TURBOLENZA</div>
+      <div class="turb-row">
+        <div class="turb-item">
+          <div class="range">≤ 2000 m</div>
+          <div class="level">Leggera</div>
+        </div>
+        <div class="turb-item">
+          <div class="range">2000 – 3000 m</div>
+          <div class="level">Moderata</div>
+        </div>
+        <div class="turb-item">
+          <div class="range">≥ 3000 m</div>
+          <div class="level">Marcata</div>
+        </div>
+      </div>
+      <div class="explain-box">
+        La turbolenza aumenta con la quota. Sotto i 2000 m è leggera, tra 2000 e 3000 m moderata, sopra i 3000 m marcata: vola con cautela in quota.
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <div class="summary">Bella giornata di volo: termiche vive e cielo pulito</div>
+    <div class="reliability">Verifica incrociata dei modelli: accordo 85% su 3 modelli</div>
+    <div class="url">la-meteo-dei-conigli.vercel.app · Retro: analisi della giornata + windgram del sito</div>
+  </div>
+</div>
+</body>
+</html>
