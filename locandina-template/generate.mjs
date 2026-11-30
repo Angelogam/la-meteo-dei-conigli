@@ -87,35 +87,82 @@ function timeline() {
   }).join("\n") + `</div>`;
 }
 
-/* tre carte amichevoli: termiche, zero termico, cumuli */
-function cieloCards() {
-  const cards = [];
-  /* 1 · termiche */
+/* vento in quota: barre a gradini dal decollo verso l'alto (soli dati del report) */
+const DIR_DEG = { N: 0, NNE: 22.5, NE: 45, ENE: 67.5, E: 90, ESE: 112.5, SE: 135, SSE: 157.5, S: 180, SSW: 202.5, SW: 225, WSW: 247.5, W: 270, WNW: 292.5, NW: 315, NNW: 337.5 };
+const pHour = (s) => { const m = String(s).match(/(\d{1,2})\s*[:.]\s*(\d{2})/); return m ? parseInt(m[1], 10) + parseInt(m[2], 10) / 60 : null; };
+const ztItem = () => (R.riepilogo ?? []).find((s) => /zero termico/i.test(s.etichetta ?? ""));
+
+function ventiPanel() {
+  const list = R.ventoLivelli;
+  if (!Array.isArray(list) || !list.length) return NONDISP("Livelli di vento non disponibili");
+  const maxK = Math.max(...list.map((l) => num(l.kmh)));
+  const barCol = (k) => (k < 10 ? "#3D8BD4" : k < 18 ? "#2FA36B" : "#E89B2C");
+  return `<div class="w-grid">` + list.map((l) => {
+    const k = num(l.kmh);
+    /* freccia orientata verso dove il vento soffia (direzione di provenienza + 180°) */
+    const deg = (((DIR_DEG[String(l.dir).trim().toUpperCase()] ?? 0) + 180) % 360).toFixed(1);
+    const h = Math.max(1.6, k / maxK * 8).toFixed(1);
+    return `<div class="w-col">
+      <div class="w-quota">${esc(l.quota)} · da <b>${esc(l.dir)}</b></div>
+      <div class="w-val"><span class="w-arr"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" style="transform:rotate(${deg}deg);"><g stroke="#4E6377" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M20 7 V31"/><path d="M11.5 16 L20 7 L28.5 16"/></g></svg></span>${fmt(k)}&nbsp;<small>km/h</small></div>
+      <div class="w-barzone"><div class="w-bar" style="height:${h}mm;background:${barCol(k)};"></div></div>
+    </div>`;
+  }).join("\n") + `</div>`;
+}
+
+/* la giornata termica: curva oraria delle temperature (dati reali), banda
+   dell'attività termica e callout «arrivo in base» con icona alle 11:00 */
+function termicaPanel() {
+  const ore = R.andamento?.ore ?? [];
+  if (!Array.isArray(ore) || ore.length < 2) return NONDISP("Andamento orario non disponibile");
   const T = Array.isArray(R.termiche) ? R.termiche : [];
-  if (T.length) {
-    const max = T.find((t) => /massima/i.test(t.etichetta ?? ""));
-    const parts = T.filter((t) => t !== max).map((t) => `${t.etichetta} ${t.valore}${t.nota ? ` (${t.nota})` : ""}`);
-    cards.push({ icona: "ascendenza", titolo: "Le termiche",
-      valore: max ? max.valore : T[0].valore,
-      sub: parts.join(" · ") });
+  const xs = ore.map((o) => pHour(o.ora));
+  const ys = ore.map((o) => num(String(o.temp).replace("°", "")));
+  if (xs.some((x) => x == null) || ys.some((y) => !isFinite(y))) return NONDISP("Dati orari incompleti");
+  const t0 = xs[0], t1 = xs[xs.length - 1];
+  const lo = Math.min(...ys) - 2.5, hi = Math.max(...ys) + 2.5;
+  const X = (h) => 14 + (h - t0) / (t1 - t0) * 512;
+  const Y = (t) => 34 - (t - lo) / (hi - lo) * 30;
+  const pts = ore.map((o, i) => `${X(xs[i]).toFixed(1)},${Y(ys[i]).toFixed(1)}`).join(" ");
+  const dots = ore.map((o, i) => `<circle cx="${X(xs[i]).toFixed(1)}" cy="${Y(ys[i]).toFixed(1)}" r="3" fill="#E2725B" stroke="#FFFFFF" stroke-width="1.3"/>
+    <text x="${X(xs[i]).toFixed(1)}" y="${(Y(ys[i]) - 3.2).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="700" fill="#16324F" font-family="Inter, sans-serif">${esc(o.temp)}</text>`).join("");
+  const hours = ore.map((o, i) => `<text x="${X(xs[i]).toFixed(1)}" y="44" text-anchor="middle" font-size="7.5" font-weight="600" fill="#7A8CA0" font-family="Inter, sans-serif">${esc(o.ora)}</text>`).join("");
+  const ini = T.find((t) => /inizio/i.test(t.etichetta ?? ""));
+  const mas = T.find((t) => /massima/i.test(t.etichetta ?? ""));
+  const qba = T.find((t) => /quota base|base/i.test(t.etichetta ?? ""));
+  const fz = T.find((t) => /forza/i.test(t.etichetta ?? ""));
+  let band = "", callout = "";
+  if (ini && mas) {
+    const a = pHour(ini.valore);
+    const ends = String(mas.valore).match(/(\d{1,2})\s*[:.]\s*\d{2}/g);
+    const b = ends && ends.length > 1 ? pHour(ends[ends.length - 1]) : (a != null ? a + 3 : null);
+    if (a != null && b != null) {
+      const xa = X(Math.max(a, t0)), xb = X(Math.min(b, t1));
+      band = `<rect x="${xa.toFixed(1)}" y="4" width="${(xb - xa).toFixed(1)}" height="30" rx="3" fill="rgba(47,163,107,0.10)"/>
+        <line x1="${xa.toFixed(1)}" y1="4" x2="${xa.toFixed(1)}" y2="34" stroke="rgba(47,163,107,0.45)" stroke-width="1" stroke-dasharray="3 2.4"/>`;
+      /* callout in alto a sinistra (zona libera del grafico) sopra la banda */
+      const tx = 16;
+      callout = `<rect x="${tx}" y="0.5" width="120" height="12" rx="3.5" fill="#FFFFFF" stroke="rgba(47,163,107,0.5)" stroke-width="1"/>
+        <g transform="translate(20.5,2.6) scale(0.24)">${ICONS.ascendenza}</g>
+        <text x="38" y="5.6" font-size="6.5" font-weight="700" fill="#16324F" font-family="Inter, sans-serif">${esc(ini.valore)} · arrivo in base</text>
+        <text x="38" y="11.2" font-size="6.2" fill="#4E6377" font-family="Inter, sans-serif">base ${esc(qba ? qba.valore : "—")}</text>`;
+    }
   }
-  /* 2 · zero termico (dal riepilogo) */
-  const zt = (R.riepilogo ?? []).find((s) => /zero termico/i.test(s.etichetta ?? ""));
-  if (zt) cards.push({ icona: "montagna", titolo: "Lo zero termico", valore: zt.valore, sub: zt.etichetta });
-  /* 3 · cumuli: picco onesto calcolato sui valori orari */
-  const CU = R.cumuli?.ore ?? [];
-  if (CU.length) {
-    const pk = CU.reduce((m, c) => (c.percent > m.percent ? c : m), CU[0]);
-    const last = CU[CU.length - 1];
-    const coda = last.percent < pk.percent ? "poi scendono" : "poi reggono";
-    cards.push({ icona: "nuvola", titolo: "I cumuli", valore: `fino al ${fmt(pk.percent)}%`, sub: `picco alle ${pk.ora}, ${coda}` });
-  }
-  if (!cards.length) return NONDISP("Informazioni sul cielo non disponibili");
-  return cards.map((c) => {
-    const col = ICO[c.icona] ?? "#3D8BD4";
-    return `<div class="c-card card"><div class="c-ico" style="background:${tint(col)};">${iconSvg(c.icona)}</div>
-      <div><div class="c-t">${esc(c.titolo)}</div><div class="c-v">${esc(c.valore)}</div><div class="c-s">${esc(c.sub)}</div></div></div>`;
-  }).join("\n");
+  const zt = ztItem();
+  return `<svg class="th-svg" viewBox="0 0 540 46" xmlns="http://www.w3.org/2000/svg">
+    ${band}
+    <line x1="14" y1="37" x2="526" y2="37" stroke="rgba(22,50,79,0.15)" stroke-width="0.8"/>
+    <polyline points="${pts}" fill="none" stroke="#E2725B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    ${dots}${hours}${callout}
+  </svg>
+  <div class="th-chips">
+    <div class="th-chip"><span class="k-ico" style="background:${tint("#2FA36B")};">${iconSvg("ascendenza")}</span>
+      <div><div class="th-b">Attività termica · inizio ${esc(ini ? ini.valore : "—")}</div>
+      <div class="th-s">massima ${esc(mas ? mas.valore : "—")} · media ${esc(fz ? fz.valore : "—")}${fz && fz.nota ? ` ${esc(fz.nota)}` : ""}</div></div></div>
+    <div class="th-chip"><span class="k-ico" style="background:${tint(ICO.montagna)};">${iconSvg("montagna")}</span>
+      <div><div class="th-b">Zero termico ${esc(zt ? zt.valore : "—")}</div>
+      <div class="th-s">${esc(zt ? String(zt.etichetta).replace(/zero termico/i, "").trim() : "quota di inversione nel pomeriggio")}</div></div></div>
+  </div>`;
 }
 
 function crossPunti() {
@@ -177,7 +224,8 @@ const tokens = {
   "{{VERDETTO_TESTO}}": esc(R.verdetto?.testo ?? ""),
   "{{TIMELINE}}": safe(timeline, "andamento-ore"),
   "{{ANDAMENTO_TESTO}}": esc(R.andamento?.testo ?? ""),
-  "{{CIELO_CARDS}}": safe(cieloCards, "cielo"),
+  "{{VENTI_PANEL}}": safe(ventiPanel, "ventoLivelli"),
+  "{{TERMICA_PANEL}}": safe(termicaPanel, "giornata-termica"),
   "{{CROSS_PUNTI}}": safe(crossPunti, "cross"),
   "{{CROSS_FINESTRA_LABEL}}": nl2br(R.cross?.finestraEtichetta ?? ""),
   "{{CROSS_FINESTRA}}": esc(R.cross?.finestra ?? "—"),

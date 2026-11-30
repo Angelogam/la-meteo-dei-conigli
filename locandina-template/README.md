@@ -37,8 +37,9 @@ per il ritaglio PNG.
 | Hero | brand, località, data, aggiornamento | — |
 | Verdetto | `verdetto` | — |
 | I numeri del giorno (5 tile) | `riepilogo` | — |
+| Venti in quota (barre a gradini) | `ventoLivelli` (dal decollo verso l'alto, fino alla quota massima del modello) | freccia orientata verso dove il vento soffia (dir + 180°), altezza barre ∝ km/h |
 | La giornata, ora per ora | `andamento.ore` + testo | — |
-| In cielo (3 carte amichevoli) | `termiche`, `riepilogo` (zero termico), `cumuli.ore` | picco dei cumuli |
+| La giornata termica (curva oraria) | `andamento.ore` (temperature), `termiche` (inizio, massima, quota base, forza), `riepilogo` (zero termico) | banda dell'attività termica (inizio → fine massima), callout «arrivo in base» con icona |
 | Se sogni il cross (3 punti chiave + finestra) | `cross` (primi 3 punti) | — |
 | I cumuli (6 foto con anelli %) | `cumuli.ore` + foto cieli reali | picco |
 | Buono a sapersi (5 consigli) | `consigli` | — |
