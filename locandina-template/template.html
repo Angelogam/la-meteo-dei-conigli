@@ -4,7 +4,12 @@
 <meta charset="UTF-8">
 <title>La Meteo dei Conigli — {{LOCALITA}} · {{DATA}}</title>
 <style>
-  /* ══════════════ FONT ══════════════ */
+  /* ════════════════════════════════════════════════════════════════════
+     «LA METEO DEI CONIGLI» — EDIZIONE «CIELO PROFONDO»
+     Design system spaziale: notte alpina, aurora smeraldo, pannelli glass.
+     Tutto il testo è etichettato (design inclusivo): nessuna informazione
+     è trasmessa dal solo colore. I dati arrivano solo da report.json.
+     ════════════════════════════════════════════════════════════════════ */
   @font-face { font-family: 'Montserrat'; font-weight: 900; src: url('fonts/Montserrat-Black.ttf'); }
   @font-face { font-family: 'Montserrat'; font-weight: 800; src: url('fonts/Montserrat-ExtraBold.ttf'); }
   @font-face { font-family: 'Montserrat'; font-weight: 700; src: url('fonts/Montserrat-Bold.ttf'); }
@@ -17,292 +22,346 @@
   @font-face { font-family: 'Dancing Script'; font-weight: 600; src: url('fonts/DancingScript-SemiBold.ttf'); }
 
   :root {
-    --navy: #123B6D;
-    --navy-deep: #0E2F58;
-    --blue: #2F80ED;
-    --gold: #F7C948;
-    --green: #27AE60;
-    --muted: #5A6B82;
-    --card: #FFFFFF;
+    --bg:  #050B18;
+    --bg2: #0A1428;
+    --panel-hi: rgba(17, 31, 58, 0.90);
+    --panel-lo: rgba(8, 16, 33, 0.84);
+    --line: rgba(125, 211, 252, 0.17);
+    --emi:  #34D399;
+    --emi2: #6EE7B7;
+    --cya:  #7DD3FC;
+    --gol:  #FBBF24;
+    --amb:  #F59E0B;
+    --ros:  #FB7185;
+    --vio:  #A78BFA;
+    --tx:   #EEF6FF;
+    --t2:   #B9C9E2;
+    --t3:   #7E93B8;
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
-
   @page { size: A4; margin: 0; }
   html, body { width: 210mm; }
-  body { font-family: 'Inter', sans-serif; background: #CFE6F5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-
-  .page { position: relative; width: 210mm; height: 297mm; overflow: hidden; }
-
-  /* sfondo cielo con nuvole reali molto attenuate */
-  .sky-bg { position: absolute; inset: 0; background: linear-gradient(180deg, #7FB6E8 0%, #A8D0F0 35%, #CFE6F5 60%, #E8F3FB 100%); }
-  .sky-bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.30; }
-
-  .panel { position: absolute; background: var(--card); border-radius: 2.6mm; box-shadow: 0 0.9mm 2.6mm rgba(14, 47, 88, 0.22); overflow: hidden; }
-  .panel-head {
-    background: linear-gradient(90deg, var(--navy-deep) 0%, #17498A 60%, #2F80ED 130%);
-    color: #fff; font-family: 'Montserrat'; font-weight: 800;
-    letter-spacing: 0.06em; display: flex; align-items: center;
-    padding: 0 3mm; border-radius: 0;
+  body {
+    font-family: 'Inter', sans-serif; background: var(--bg); color: var(--tx);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .page { position: relative; width: 210mm; height: 297mm; overflow: hidden;
+    background:
+      radial-gradient(160mm 120mm at 88% -4%, rgba(52,211,153,0.14), transparent 62%),
+      radial-gradient(150mm 130mm at -10% 34%, rgba(125,211,252,0.10), transparent 60%),
+      radial-gradient(170mm 150mm at 108% 72%, rgba(167,139,250,0.11), transparent 62%),
+      radial-gradient(140mm 110mm at 12% 108%, rgba(52,211,153,0.08), transparent 60%),
+      linear-gradient(180deg, #060D1D 0%, var(--bg2) 38%, #071021 78%, var(--bg) 100%);
   }
 
-  /* ══════════════ HEADER ══════════════ */
-  .hero { position: absolute; top: 0; left: 0; width: 210mm; height: 90mm; overflow: hidden; }
-  .hero img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
-  .hero::after { content: ''; position: absolute; inset: 0;
-    background: linear-gradient(180deg, rgba(10,35,70,0.42) 0%, rgba(10,35,70,0.10) 30%, rgba(10,35,70,0.16) 70%, rgba(10,35,70,0.45) 100%);
+  /* ── stelle deterministiche (iniettate dal generatore) ── */
+  .stars { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  .stars i { position: absolute; display: block; border-radius: 50%; }
+
+  /* ══════════════ HERO ══════════════ */
+  .hero { position: absolute; top: 0; left: 0; width: 210mm; height: 46mm; overflow: hidden; z-index: 2; }
+  .hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 44%; }
+  .hero-veil { position: absolute; inset: 0;
+    background: linear-gradient(180deg,
+      rgba(5,11,24,0.52) 0%, rgba(6,13,28,0.30) 22%, rgba(6,13,28,0.34) 52%,
+      rgba(7,16,33,0.82) 82%, #050B18 100%);
   }
-  .hero-fade { position: absolute; top: 0; left: 0; width: 210mm; height: 90mm;
-    background: linear-gradient(180deg, rgba(9,32,64,0.0) 62mm, rgba(16,45,86,0.85) 88mm, #16427E 90mm); }
+  .hero-veil2 { position: absolute; inset: 0;
+    background: radial-gradient(120mm 60mm at 82% 0%, rgba(110,231,183,0.16), transparent 70%);
+  }
+  .hero-in { position: absolute; inset: 0; padding: 5mm 8mm 4.2mm; display: flex; flex-direction: column; justify-content: space-between; }
 
-  .logo-head { position: absolute; top: 5.5mm; left: 7mm; width: 52mm; z-index: 5; }
-  .slogan-head { position: absolute; top: 6.5mm; left: 74mm; width: 92mm; text-align: center; z-index: 5; }
-  .slogan-head .script { font-family: 'Dancing Script'; font-weight: 700; font-size: 8.2mm; color: #fff; text-shadow: 0 0.4mm 1.2mm rgba(9,32,64,0.55); line-height: 1; }
-  .slogan-head svg { display: block; margin: 0.6mm auto 0; width: 40mm; height: 3.4mm; }
+  .wordmark { font-family: 'Montserrat'; font-weight: 900; font-size: 8.6mm; line-height: 0.98;
+    letter-spacing: 0.13em; color: #fff; text-shadow: 0 0.5mm 2mm rgba(2,8,20,0.75); }
+  .wordmark span { color: var(--gol); }
+  .script { font-family: 'Dancing Script'; font-weight: 700; font-size: 8.2mm; color: var(--emi2);
+    text-shadow: 0 0 3.2mm rgba(52,211,153,0.55), 0 0.4mm 1mm rgba(2,8,20,0.7); line-height: 1.02; margin-top: 1.2mm; }
+  .tagline { display: inline-block; margin-top: 1.8mm; padding: 0.9mm 3mm; border-radius: 99px;
+    border: 0.35mm solid var(--line); background: rgba(8,18,36,0.55);
+    font-size: 2.55mm; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--t2); }
 
-  .title-band { position: absolute; top: 40mm; left: 7.6mm; width: 124mm; z-index: 5;
-    background: linear-gradient(92deg, rgba(13,42,82,0.94) 0%, rgba(19,61,115,0.90) 70%, rgba(24,74,138,0.86) 100%);
-    border-radius: 3mm; padding: 2.6mm 5mm 2.8mm; box-shadow: 0 1mm 3mm rgba(9,32,64,0.35); }
-  .title-band .loc { font-family: 'Montserrat'; font-weight: 800; font-size: 9.6mm; color: #fff; letter-spacing: 0.015em; line-height: 1; white-space: nowrap; }
-  .title-band .date { font-family: 'Montserrat'; font-weight: 800; font-size: 5.8mm; color: var(--gold); letter-spacing: 0.04em; margin-top: 1.8mm; line-height: 1; white-space: nowrap; }
+  .pg-fly { position: absolute; top: 14mm; right: 9mm; width: 32mm; opacity: 0.96; }
+  .head-info { display: flex; align-items: flex-end; gap: 4mm; }
+  .chip-loc { font-family: 'Montserrat'; font-weight: 800; font-size: 6.6mm; color: var(--gol);
+    letter-spacing: 0.05em; line-height: 1; text-shadow: 0 0.4mm 1.6mm rgba(2,8,20,0.8); }
+  .chip-col { display: flex; flex-direction: column; gap: 1.1mm; padding-bottom: 0.4mm; }
+  .chip-date { font-family: 'Montserrat'; font-weight: 700; font-size: 3.7mm; letter-spacing: 0.09em; color: #fff; line-height: 1;
+    text-shadow: 0 0.4mm 1.4mm rgba(2,8,20,0.8); }
+  .chip-upd { display: inline-flex; align-items: center; gap: 1.4mm; padding: 0.8mm 2.4mm; border-radius: 99px;
+    border: 0.3mm solid var(--line); background: rgba(8,18,36,0.62); font-size: 2.4mm; font-weight: 600; color: var(--t2); line-height: 1; }
+  .chip-upd svg { width: 2.8mm; height: 2.8mm; }
 
-  /* ══════════════ RIEPILOGO ══════════════ */
-  .stats { top: 61.5mm; left: 7.6mm; width: 148.5mm; height: 20.5mm; z-index: 5; display: flex; align-items: stretch; }
-  .stat { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 1mm; border-right: 0.25mm solid #DCE4EE; }
-  .stat:last-child { border-right: none; }
-  .stat .main { display: flex; align-items: center; gap: 1.6mm; }
-  .stat .main svg { width: 6.6mm; height: 6.6mm; flex: none; }
-  .stat .val { font-family: 'Montserrat'; font-weight: 800; font-size: 5.6mm; color: var(--navy); line-height: 1; white-space: nowrap; }
-  .stat .val small { font-size: 3.6mm; font-weight: 800; }
-  .stat .lbl { margin-top: 1.3mm; font-size: 2.55mm; font-weight: 600; color: var(--navy); text-align: center; line-height: 1.18; white-space: pre-line; }
+  /* ══════════════ CORPO ══════════════ */
+  main { position: relative; z-index: 3; padding: 46mm 6.5mm 0.5mm; display: flex; flex-direction: column; gap: 1.1mm; }
 
-  .verdict { top: 51mm; left: 159mm; width: 44mm; height: 31mm; z-index: 6;
-    background: linear-gradient(160deg, #EAF9EF 0%, #D3F2DF 55%, #BCE9D0 100%);
-    border: 0.3mm solid rgba(39,174,96,0.35); }
-  .verdict .top { display: flex; align-items: flex-start; gap: 2mm; padding: 2.4mm 2.6mm 0; }
-  .verdict .check { width: 8mm; height: 8mm; flex: none; }
-  .verdict .tit { font-family: 'Montserrat'; font-weight: 800; font-size: 3.5mm; color: #1D9A4F; line-height: 1.12; letter-spacing: 0.01em; }
-  .verdict .txt { padding: 1.6mm 2.6mm 0; font-size: 2.5mm; font-weight: 600; color: var(--navy); line-height: 1.3; }
+  .panel { position: relative; background: linear-gradient(180deg, var(--panel-hi), var(--panel-lo));
+    border: 0.35mm solid var(--line); border-radius: 3.6mm; padding: 2.2mm 3mm 2.4mm; overflow: hidden;
+    box-shadow: 0 0.8mm 3mm rgba(1,4,12,0.45); }
+  .panel::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 0.5mm;
+    background: linear-gradient(90deg, rgba(52,211,153,0.55), rgba(125,211,252,0.35) 45%, transparent 85%); }
+  .p-head { display: flex; align-items: baseline; gap: 2mm; margin-bottom: 1.7mm; }
+  .p-num { font-family: 'Montserrat'; font-weight: 800; font-size: 2.5mm; color: var(--emi); letter-spacing: 0.1em; }
+  .p-title { font-family: 'Montserrat'; font-weight: 800; font-size: 3.25mm; letter-spacing: 0.055em; color: var(--tx); }
+  .p-rule { flex: 1; height: 0.45mm; border-radius: 99px; margin-top: 0.9mm;
+    background: linear-gradient(90deg, rgba(52,211,153,0.6), rgba(125,211,252,0.25) 55%, transparent); }
+  .p-note { font-size: 2.05mm; font-weight: 500; color: var(--t3); line-height: 1.2; }
 
-  /* ══════════════ ANDAMENTO + MAPPA ══════════════ */
-  .andamento { top: 86mm; left: 7.6mm; width: 110.4mm; height: 57mm; z-index: 4; display: flex; flex-direction: column; }
-  .andamento .panel-head { height: 7.4mm; font-size: 3.9mm; flex: none; }
-  .andamento .body { flex: 1; display: flex; padding: 2mm 3mm; gap: 3mm; align-items: center; }
-  .ore-row { display: flex; width: 64mm; flex: none; }
-  .ore-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; border-right: 0.25mm solid #DCE4EE; padding-top: 1.5mm; }
-  .ore-col:last-child { border-right: none; }
-  .ore-col .h { font-size: 2.8mm; font-weight: 700; color: var(--navy); }
-  .ore-col .ico { width: 6.4mm; height: 6.4mm; margin: 1.6mm 0 1.2mm; }
-  .ore-col .t { font-family: 'Montserrat'; font-weight: 800; font-size: 5mm; color: var(--navy); }
-  .andamento .note { flex: 1; font-size: 2.72mm; font-weight: 600; color: var(--navy); line-height: 1.32; padding-top: 1.2mm; }
+  .row2 { display: grid; grid-template-columns: 99mm 1fr; gap: 2.5mm; }
+  .row2 > .panel { min-width: 0; }
 
-  .mappa { top: 86mm; left: 121mm; width: 82mm; height: 78mm; z-index: 4; display: flex; flex-direction: column; }
-  .mappa .panel-head { height: 7.4mm; font-size: 3.55mm; flex: none; }
-  .mappa .map-wrap { flex: 1; position: relative; background: #245B37; border-radius: 0 0 2.6mm 2.6mm; overflow: hidden; }
-  .mappa .map-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* ── riepilogo ── */
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.9mm; }
+  .stat { position: relative; border: 0.35mm solid var(--line); border-radius: 3.2mm; padding: 1.15mm 1.4mm 1.15mm;
+    background: linear-gradient(180deg, rgba(17,31,58,0.88), rgba(9,17,34,0.80)); text-align: center;
+    box-shadow: 0 0.7mm 2.4mm rgba(1,4,12,0.4); }
+  .s-ico { width: 6.4mm; height: 6.4mm; margin: 0 auto 1mm; border-radius: 50%;
+    background: radial-gradient(circle at 50% 38%, rgba(125,211,252,0.26), rgba(52,211,153,0.10) 68%, transparent);
+    display: flex; align-items: center; justify-content: center; }
+  .s-ico svg { width: 4.3mm; height: 4.3mm; }
+  .s-val { font-family: 'Montserrat'; font-weight: 800; font-size: 3.95mm; color: #fff; line-height: 1; }
+  .s-val small { font-size: 2.3mm; font-weight: 700; color: var(--t2); }
+  .s-2nd { font-size: 2.5mm; font-weight: 700; color: var(--gol); margin-top: 0.6mm; line-height: 1; }
+  .s-lb { font-size: 2.2mm; font-weight: 500; color: var(--t2); line-height: 1.22; margin-top: 0.75mm; }
 
-  /* ══════════════ PROFILO + INDICI ══════════════ */
-  .profilo { top: 147mm; left: 7.6mm; width: 70.5mm; height: 20.5mm; z-index: 4; display: flex; flex-direction: column; }
-  .profilo .panel-head { height: 5.6mm; font-size: 2.9mm; flex: none; }
-  .profilo .chart-wrap { flex: 1; position: relative; padding: 0.6mm; }
-  .profilo .chart-wrap svg { width: 100%; height: 100%; }
+  /* ── verdetto ── */
+  .verdetto { display: flex; align-items: center; gap: 3mm; padding: 1.2mm 3.2mm; border-radius: 3.4mm;
+    border: 0.45mm solid rgba(110,231,183,0.42);
+    background: linear-gradient(90deg, rgba(52,211,153,0.16), rgba(52,211,153,0.05) 55%, rgba(125,211,252,0.07));
+    box-shadow: 0 0 4.5mm rgba(52,211,153,0.14); }
+  .v-badge { flex: none; width: 8.8mm; height: 8.8mm; border-radius: 50%;
+    background: radial-gradient(circle at 50% 35%, rgba(110,231,183,0.5), rgba(52,211,153,0.16) 62%, transparent);
+    border: 0.4mm solid rgba(110,231,183,0.55); display: flex; align-items: center; justify-content: center; }
+  .v-badge svg { width: 5.2mm; height: 5.2mm; }
+  .v-title { font-family: 'Montserrat'; font-weight: 800; font-size: 3.5mm; letter-spacing: 0.06em; color: var(--emi2);
+    text-shadow: 0 0 2.6mm rgba(52,211,153,0.4); }
+  .v-txt { font-size: 2.5mm; font-weight: 500; color: var(--t2); line-height: 1.28; margin-top: 0.6mm; }
 
-  .indici { top: 147mm; left: 81mm; width: 37.5mm; height: 20.5mm; z-index: 4; display: flex; flex-direction: column; }
-  .indici .panel-head { height: 5.6mm; font-size: 2.5mm; flex: none; padding: 0 2mm; letter-spacing: 0.03em; white-space: nowrap; }
-  .indici .rows { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; padding: 0.6mm 2.4mm; }
-  .indici .row { display: flex; align-items: center; justify-content: space-between; }
-  .indici .row .v { font-size: 2.42mm; font-weight: 600; color: var(--navy); white-space: nowrap; }
-  .indici .dots { display: flex; gap: 0.8mm; }
-  .indici .dots i { width: 2.15mm; height: 2.15mm; border-radius: 50%; display: block; }
-  .indici .dots i.on  { background: #27AE60; }
-  .indici .dots i.mid { background: #F2C94C; }
-  .indici .dots i.off { background: #D6DEE9; }
+  /* ── andamento ── */
+  .svg-andamento { width: 100%; display: block; }
+  .a-testo { margin-top: 1mm; padding: 1.3mm 2.4mm; border-left: 0.9mm solid var(--emi); border-radius: 0 2mm 2mm 0;
+    background: rgba(52,211,153,0.07); font-size: 2.4mm; font-weight: 500; color: var(--t2); line-height: 1.26; }
 
-  /* ══════════════ TERMICHE + VENTO LIVELLI ══════════════ */
-  .termiche { top: 170mm; left: 7.6mm; width: 101.4mm; height: 25mm; z-index: 4; display: flex; flex-direction: column; }
-  .termiche .panel-head { height: 6.4mm; font-size: 3.3mm; flex: none; }
-  .termiche .tiles { flex: 1; display: flex; }
-  .termiche .tile { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2mm; border-right: 0.25mm solid #DCE4EE; padding: 0 1mm; }
-  .termiche .tile:last-child { border-right: none; }
-  .termiche .tile .ico { width: 6.6mm; height: 6.6mm; }
-  .termiche .tile .lb { font-size: 2.5mm; font-weight: 600; color: var(--navy); }
-  .termiche .tile .vl { font-family: 'Montserrat'; font-weight: 800; font-size: 3.1mm; color: var(--navy); text-align: center; white-space: nowrap; }
-  .termiche .tile .nt { font-size: 2.2mm; font-weight: 600; color: var(--muted); margin-top: -0.6mm; }
+  /* ── mappa / profilo ── */
+  .svg-mappa { width: 100%; display: block; height: 39mm; border-radius: 2.6mm; }
+  .svg-profilo { width: 100%; display: block; height: 35mm; }
+  .derive { display: flex; flex-wrap: wrap; gap: 1.3mm; margin-top: 0.9mm; }
+  .d-chip { display: inline-flex; align-items: center; gap: 1.2mm; padding: 0.55mm 2mm; border-radius: 99px;
+    background: rgba(125,211,252,0.09); border: 0.3mm solid rgba(125,211,252,0.28);
+    font-size: 2.05mm; font-weight: 600; color: var(--cya); line-height: 1.15; }
+  .d-chip em { font-style: normal; color: var(--tx); font-weight: 700; }
+  .d-chip.g { background: rgba(52,211,153,0.10); border-color: rgba(52,211,153,0.34); color: var(--emi2); }
+  .d-chip.y { background: rgba(251,191,36,0.10); border-color: rgba(251,191,36,0.32); color: var(--gol); }
 
-  .vento { top: 170mm; left: 112mm; width: 91mm; height: 25mm; z-index: 4; display: flex; flex-direction: column; }
-  .vento .panel-head { height: 6.4mm; font-size: 3.3mm; flex: none; }
-  .vento .cols { flex: 1; display: flex; padding: 0 1mm; }
-  .vento .col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.7mm; border-right: 0.25mm solid #DCE4EE; }
-  .vento .col:last-child { border-right: none; }
-  .vento .col .q { font-size: 2.5mm; font-weight: 700; color: var(--navy); }
-  .vento .col .ar { width: 3.6mm; height: 3.6mm; }
-  .vento .col .d { font-family: 'Montserrat'; font-weight: 800; font-size: 2.9mm; color: var(--navy); line-height: 1; }
-  .vento .col .k { font-size: 2.4mm; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  /* ── indici ── */
+  .i-row { display: flex; align-items: center; gap: 2mm; padding: 0.36mm 0; }
+  .i-row + .i-row { border-top: 0.28mm solid rgba(125,211,252,0.09); }
+  .i-v { flex: 1; font-size: 2.5mm; font-weight: 600; color: var(--tx); min-width: 0; }
+  .i-seg { flex: none; display: flex; gap: 0.7mm; }
+  .i-seg b { width: 9.6mm; height: 2.5mm; border-radius: 99px; background: rgba(125,211,252,0.13);
+    border: 0.25mm solid rgba(125,211,252,0.2); }
+  .i-seg b.on3 { background: linear-gradient(90deg, var(--emi), var(--emi2)); border-color: rgba(110,231,183,0.6);
+    box-shadow: 0 0 1.6mm rgba(52,211,153,0.45); }
+  .i-seg b.on2 { background: linear-gradient(90deg, var(--gol), #FCD34D); border-color: rgba(251,191,36,0.6);
+    box-shadow: 0 0 1.6mm rgba(251,191,36,0.4); }
+  .i-seg b.on1 { background: linear-gradient(90deg, #38BDF8, var(--cya)); border-color: rgba(125,211,252,0.6);
+    box-shadow: 0 0 1.6mm rgba(125,211,252,0.4); }
+  .i-n { flex: none; width: 7mm; text-align: center; font-family: 'Montserrat'; font-weight: 800; font-size: 2.7mm; color: var(--t2); }
+  .i-legend { position: absolute; bottom: 1.4mm; left: 3mm; right: 3mm; padding-top: 0.5mm; border-top: 0.28mm dashed rgba(125,211,252,0.18);
+    font-size: 1.98mm; font-weight: 500; color: var(--t3); line-height: 1.2; }
 
-  /* ══════════════ CROSS + CUMULI ══════════════ */
-  .cross { top: 198mm; left: 7.6mm; width: 101.4mm; height: 40mm; z-index: 4; display: flex; flex-direction: column; }
-  .cross .panel-head { height: 6.4mm; font-size: 3.3mm; flex: none; }
-  .cross .body { flex: 1; display: flex; padding: 1.6mm 2.4mm; gap: 2.6mm; align-items: center; }
-  .cross .mtn { width: 14mm; flex: none; display: flex; align-items: center; }
-  .cross .mtn svg { width: 100%; }
-  .cross .pts { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; min-width: 0; }
-  .cross .pt { display: flex; align-items: center; gap: 1.6mm; }
-  .cross .pt .ck { width: 3.1mm; height: 3.1mm; flex: none; }
-  .cross .pt .tx { font-size: 2.58mm; font-weight: 600; color: var(--navy); line-height: 1.18; }
-  .cross .badge { flex: none; width: 27mm; align-self: center;
-    background: linear-gradient(160deg, #FFE27A 0%, #F7C948 100%); border-radius: 2mm;
-    padding: 1.6mm 2mm; text-align: center; box-shadow: 0 0.7mm 1.8mm rgba(120,84,3,0.25); }
-  .cross .badge .l1 { font-family: 'Inter'; font-weight: 700; font-size: 2.35mm; color: #143D24; line-height: 1.15; white-space: pre-line; }
-  .cross .badge .l2 { font-family: 'Montserrat'; font-weight: 800; font-size: 2.9mm; color: #12244A; margin-top: 0.4mm; }
+  /* ── termiche ── */
+  .t-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.7mm; }
+  .t-tile { display: flex; align-items: center; gap: 2mm; border: 0.3mm solid var(--line); border-radius: 2.8mm;
+    padding: 1.5mm 2mm; background: rgba(10,20,40,0.5); }
+  .t-ico { flex: none; width: 7.4mm; height: 7.4mm; border-radius: 50%;
+    background: radial-gradient(circle at 50% 35%, rgba(251,191,36,0.24), rgba(52,211,153,0.09) 66%, transparent);
+    border: 0.3mm solid rgba(251,191,36,0.25); display: flex; align-items: center; justify-content: center; }
+  .t-ico svg { width: 4.6mm; height: 4.6mm; }
+  .t-lb { font-size: 2.2mm; font-weight: 500; color: var(--t2); line-height: 1.15; }
+  .t-vl { font-family: 'Montserrat'; font-weight: 800; font-size: 3.6mm; color: #fff; line-height: 1.05; margin-top: 0.5mm; }
+  .t-nt { font-size: 2mm; font-weight: 600; color: var(--gol); margin-top: 0.4mm; }
 
-  .cumuli { top: 198mm; left: 112mm; width: 91mm; height: 40mm; z-index: 4; display: flex; flex-direction: column; }
-  .cumuli .panel-head { height: 6.4mm; font-size: 3.3mm; flex: none; }
-  .cumuli .tiles { flex: 1; display: flex; gap: 1mm; padding: 1.4mm 1.6mm; }
-  .cumuli .tile { flex: 1; border-radius: 1.8mm; overflow: hidden; border: 0.25mm solid #DCE4EE; display: flex; flex-direction: column; background: #fff; }
-  .cumuli .tile .foto { flex: 1; background-size: cover; background-position: center; }
-  .cumuli .tile .dati { flex: none; padding: 0.5mm 0 0.9mm; text-align: center; }
-  .cumuli .tile .h { font-size: 2.45mm; font-weight: 700; color: var(--navy); line-height: 1.1; }
-  .cumuli .tile .p { font-family: 'Montserrat'; font-weight: 800; font-size: 3.3mm; color: var(--navy); line-height: 1.05; }
+  /* ── vento ai livelli ── */
+  .v-row { display: grid; grid-template-columns: 13mm 5.4mm 13.5mm 1fr 13mm; align-items: center; gap: 1.8mm; padding: 0.5mm 0; }
+  .v-row + .v-row { border-top: 0.28mm solid rgba(125,211,252,0.09); }
+  .v-q { font-family: 'Montserrat'; font-weight: 700; font-size: 2.6mm; color: var(--cya); }
+  .v-ar { width: 3.6mm; height: 3.6mm; }
+  .v-d { font-size: 2.35mm; font-weight: 600; color: var(--t2); white-space: nowrap; }
+  .v-track { height: 2.7mm; border-radius: 99px; background: rgba(125,211,252,0.10); border: 0.25mm solid rgba(125,211,252,0.16);
+    position: relative; overflow: hidden; }
+  .v-fill { position: absolute; inset: 0 auto 0 0; border-radius: 99px; }
+  .v-k { text-align: right; font-family: 'Montserrat'; font-weight: 800; font-size: 2.75mm; color: #fff; white-space: nowrap; }
+  .v-k small { font-family: 'Inter'; font-weight: 600; font-size: 1.95mm; color: var(--t3); }
+
+  /* ── cross ── */
+  .c-pt { display: flex; gap: 1.9mm; align-items: flex-start; padding: 0.85mm 0; }
+  .c-pt + .c-pt { border-top: 0.28mm solid rgba(125,211,252,0.09); }
+  .c-ck { flex: none; width: 3.3mm; height: 3.3mm; margin-top: 0.25mm; }
+  .c-tx { font-size: 2.52mm; font-weight: 500; color: var(--t2); line-height: 1.26; }
+  .c-badge { margin-top: 1.5mm; display: flex; align-items: center; gap: 2.4mm; padding: 1.5mm 2.6mm; border-radius: 3mm;
+    background: linear-gradient(90deg, rgba(251,191,36,0.14), rgba(251,191,36,0.04)); border: 0.4mm solid rgba(251,191,36,0.4);
+    box-shadow: 0 0 3.6mm rgba(251,191,36,0.12); }
+  .c-badge svg { width: 5.4mm; height: 5.4mm; }
+  .c-bl { font-size: 2.35mm; font-weight: 600; color: var(--t2); line-height: 1.2; }
+  .c-bw { font-family: 'Montserrat'; font-weight: 800; font-size: 5.9mm; color: var(--gol); letter-spacing: 0.04em;
+    line-height: 1; text-shadow: 0 0 2.8mm rgba(251,191,36,0.45); white-space: nowrap; }
+
+  /* ── cumuli ── */
+  .cu-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1.5mm; }
+  .cu-card { position: relative; border-radius: 2.8mm; overflow: hidden; border: 0.3mm solid var(--line); height: 16.2mm; }
+  .cu-foto { position: absolute; inset: 0; background-size: 190% auto; background-repeat: no-repeat; }
+  .cu-veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4,9,20,0.44), rgba(4,9,20,0.12) 40%, rgba(4,9,20,0.78)); }
+  .cu-ora { position: absolute; top: 0.9mm; left: 0; width: 100%; text-align: center; font-family: 'Montserrat';
+    font-weight: 700; font-size: 2.3mm; color: #fff; text-shadow: 0 0.3mm 1mm rgba(0,0,0,0.8); letter-spacing: 0.06em; }
+  .cu-ring { position: absolute; bottom: 0.9mm; left: 50%; transform: translateX(-50%); }
+  .cu-ring svg { display: block; }
+  .cu-pct { font-family: 'Montserrat'; font-weight: 800; fill: #fff; }
+  .cu-pk { margin-top: 1mm; font-size: 2.1mm; font-weight: 600; color: var(--t3); text-align: center; }
+  .cu-pk em { font-style: normal; color: var(--gol); font-weight: 800; }
+
+  /* ── consigli ── */
+  .k-row { display: flex; gap: 2mm; align-items: center; padding: 0.35mm 0; }
+  .k-row + .k-row { border-top: 0.28mm solid rgba(125,211,252,0.09); }
+  .k-ico { flex: none; width: 3.2mm; height: 3.2mm; border-radius: 50%;
+    background: radial-gradient(circle at 50% 35%, rgba(167,139,250,0.28), rgba(125,211,252,0.10) 66%, transparent);
+    border: 0.3mm solid rgba(167,139,250,0.30); display: flex; align-items: center; justify-content: center; }
+  .k-ico svg { width: 2.5mm; height: 2.5mm; }
+  .k-tx { font-size: 2.35mm; font-weight: 500; color: var(--t2); line-height: 1.24; }
+
+  .nondisp { padding: 3mm; text-align: center; font-size: 2.6mm; font-weight: 600; color: var(--t3); }
 
   /* ══════════════ FOOTER ══════════════ */
-  .footer-photo { position: absolute; top: 232mm; left: 0; width: 210mm; height: 65mm; overflow: hidden; z-index: 1; }
-  .footer-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 55%; }
-  .footer-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(207,230,245,0.55) 0mm, rgba(207,230,245,0) 22mm); }
-  .footer-wave { position: absolute; top: 0; left: 0; width: 210mm; height: 297mm; z-index: 2; pointer-events: none; }
+  .footer { position: absolute; bottom: 0; left: 0; width: 210mm; height: 11.2mm; z-index: 4;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 7.5mm;
+    background: linear-gradient(180deg, rgba(6,12,24,0.25), rgba(4,8,17,0.92));
+    border-top: 0.4mm solid rgba(110,231,183,0.30); }
+  .f-brand { display: flex; align-items: center; gap: 2mm; }
+  .f-brand svg { display: block; }
+  .f-wm { font-family: 'Montserrat'; font-weight: 800; font-size: 2.75mm; letter-spacing: 0.12em; color: #fff; line-height: 1.25; }
+  .f-wm span { color: var(--emi2); }
+  .f-slogan { text-align: center; font-family: 'Dancing Script'; font-weight: 600; font-size: 3.7mm; color: var(--t2); line-height: 1.08; }
+  .f-src { text-align: right; font-size: 2.02mm; font-weight: 500; color: var(--t3); line-height: 1.3; }
+  .f-src b { color: var(--t2); font-weight: 700; }
 
-  .consigli { top: 239mm; left: 112mm; width: 91mm; height: 28.5mm; z-index: 6; display: flex; flex-direction: column; }
-  .consigli .panel-head { height: 6mm; font-size: 3.3mm; flex: none; }
-  .consigli .rows { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; padding: 0.6mm 2.6mm; }
-  .consigli .row { display: flex; align-items: center; gap: 2.2mm; }
-  .consigli .row .ic { width: 4mm; height: 4mm; flex: none; }
-  .consigli .row .tx { font-size: 2.58mm; font-weight: 600; color: var(--navy); line-height: 1.15; }
-
-  .slogan-foot { position: absolute; left: 12mm; top: 268.5mm; width: 128mm; z-index: 4; color: #fff; }
-  .slogan-foot .script { font-family: 'Dancing Script'; font-weight: 700; font-size: 8mm; line-height: 1.22; text-shadow: 0 0.4mm 1.4mm rgba(9,32,64,0.6); white-space: pre-line; }
-  .slogan-foot svg { display: block; width: 46mm; height: 3.6mm; margin: 1.2mm 0 0 6mm; }
-
-  .logo-foot { position: absolute; left: 148mm; top: 266mm; width: 56mm; z-index: 4; text-align: center; }
-  .foot-credit { position: absolute; left: 12mm; top: 293mm; width: 130mm; z-index: 4;
-    font-size: 2.1mm; font-weight: 500; color: rgba(255,255,255,0.88); letter-spacing: 0.01em; }
-
-  .logo-foot .nm { font-family: 'Montserrat'; font-weight: 800; font-size: 4.6mm; color: #fff; line-height: 1.06; letter-spacing: 0.05em; }
-  .logo-foot .tg { font-family: 'Inter'; font-weight: 600; font-size: 2.2mm; color: rgba(255,255,255,0.9); font-style: italic; margin-top: 0.8mm; letter-spacing: 0.04em; }
-
-  /* variante A3: stessa pagina scalata */
-  .a3zoom { zoom: 1.41421356; }
+  /* ══════════════ A3 (stesso layout, scala √2) ══════════════ */
+  .page.a3zoom { transform: scale(1.41421); transform-origin: top left; }
 </style>
 </head>
 <body>
 <div class="page" id="page">
-  <div class="sky-bg"><img src="assets/sky-clear.jpg" alt=""></div>
+  <div class="stars">{{STARS}}</div>
 
-  <!-- A. INTESTAZIONE -->
-  <div class="hero"><img src="{{FOTO_HERO}}" alt=""></div>
-  <div class="hero-fade"></div>
-  <div class="logo-head">{{LOGO}}</div>
-  <div class="slogan-head">
-    <div class="script">{{SLOGAN}}</div>
-    <svg viewBox="0 0 200 17"><path d="M4 12 C 60 4, 140 4, 196 10" fill="none" stroke="#F7C948" stroke-width="4.6" stroke-linecap="round"/></svg>
-  </div>
-  <div class="title-band">
-    <div class="loc">{{LOCALITA}}</div>
-    <div class="date">{{DATA}}</div>
-  </div>
-
-  <!-- B. RIEPILOGO -->
-  <div class="panel stats">{{STATS_TILES}}</div>
-  <div class="panel verdict">
-    <div class="top">
-      <svg class="check" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#27AE60"/><path d="M11.5 20.5 L17.5 26.5 L29 14.5" fill="none" stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <div class="tit">{{VERDETTO_TITOLO}}</div>
+  <!-- ══════ HERO ══════ -->
+  <header class="hero">
+    <img src="{{HERO_IMG}}" alt="Vista dal sito di volo">
+    <div class="hero-veil"></div>
+    <div class="hero-veil2"></div>
+    <div class="pg-fly">{{PARAPENDIO_SILUETTA}}</div>
+    <div class="hero-in">
+      <div class="brand">
+        <div class="wordmark">LA METEO <span>DEI CONIGLI</span></div>
+        <div class="script">{{SLOGAN}}</div>
+        <div class="tagline">{{TAGLINE}}</div>
+      </div>
+      <div class="head-info">
+        <div class="chip-loc">{{LOCALITA}}</div>
+        <div class="chip-col">
+          <div class="chip-date">{{DATA}}</div>
+          <div class="chip-upd">{{ICONA_CLOCK}} Aggiornato: {{AGGIORNAMENTO}}</div>
+        </div>
+      </div>
     </div>
-    <div class="txt">{{VERDETTO_TESTO}}</div>
-  </div>
+  </header>
 
-  <!-- D. ANDAMENTO GIORNALIERO -->
-  <div class="panel andamento">
-    <div class="panel-head">ANDAMENTO GIORNALIERO</div>
-    <div class="body">
-      <div class="ore-row">{{ORE_ROW}}</div>
-      <div class="note">{{ANDAMENTO_TESTO}}</div>
+  <main>
+    <!-- ══════ RIEPILOGO ══════ -->
+    <section class="stats">{{STATS_TILES}}</section>
+
+    <!-- ══════ VERDETTO ══════ -->
+    <div class="verdetto">
+      <div class="v-badge">{{ICONA_PARAPENDIO_V}}</div>
+      <div>
+        <div class="v-title">{{VERDETTO_TITOLO}}</div>
+        <div class="v-txt">{{VERDETTO_TESTO}}</div>
+      </div>
     </div>
-  </div>
 
-  <!-- E. MAPPA DEL VENTO -->
-  <div class="panel mappa">
-    <div class="panel-head">{{MAPPA_TITOLO}}</div>
-    <div class="map-wrap">{{SVG_MAPPA}}</div>
-  </div>
+    <!-- ══════ ANDAMENTO ══════ -->
+    <section class="panel" style="height:27mm;">
+      <div class="p-head"><span class="p-num">01</span><span class="p-title">ANDAMENTO DELLA GIORNATA</span><span class="p-rule"></span><span class="p-note">valori previsti al sito · curva interpolata tra i punti reali</span></div>
+      {{SVG_ANDAMENTO}}
+      <div class="a-testo">{{ANDAMENTO_TESTO}}</div>
+    </section>
 
-  <!-- F. PROFILO TERMO E STRATI -->
-  <div class="panel profilo">
-    <div class="panel-head">{{PROFILO_TITOLO}}</div>
-    <div class="chart-wrap">{{SVG_PROFILO}}</div>
-  </div>
-
-  <!-- G. INDICI PER IL VOLO -->
-  <div class="panel indici">
-    <div class="panel-head">INDICI PER IL VOLO</div>
-    <div class="rows">{{INDICI_ROWS}}</div>
-  </div>
-
-  <!-- H. PREVISIONE TERMICHE -->
-  <div class="panel termiche">
-    <div class="panel-head">PREVISIONE TERMICHE</div>
-    <div class="tiles">{{TERMICHE_TILES}}</div>
-  </div>
-
-  <!-- I. VENTO AI DIVERSI LIVELLI -->
-  <div class="panel vento">
-    <div class="panel-head">VENTO AI DIVERSI LIVELLI</div>
-    <div class="cols">{{VENTO_COLS}}</div>
-  </div>
-
-  <!-- J. CONDIZIONI PER IL CROSS -->
-  <div class="panel cross">
-    <div class="panel-head">CONDIZIONI PER IL CROSS</div>
-    <div class="body">
-      <div class="mtn"><svg viewBox="0 0 80 52"><path d="M2 50 L28 14 L38 28 L48 8 L78 50 Z" fill="#2F80ED"/><path d="M28 14 L33 21 L28 24 L24 19 Z" fill="#FFFFFF"/><path d="M48 8 L54 17 L48 21 L43 14 Z" fill="#FFFFFF"/><path d="M2 50 L28 14 L38 28 L48 8 L78 50" fill="none" stroke="#123B6D" stroke-width="2.4" stroke-linejoin="round"/></svg></div>
-      <div class="pts">{{CROSS_PUNTI}}</div>
-      <div class="badge"><div class="l1">{{CROSS_BADGE_L1}}</div><div class="l2">{{CROSS_FINESTRA}}</div></div>
+    <div class="row2">
+      <!-- ══════ MAPPA ══════ -->
+      <section class="panel" style="height:52mm;">
+        <div class="p-head"><span class="p-num">02</span><span class="p-title">{{MAPPA_TITOLO}}</span><span class="p-rule"></span></div>
+        {{SVG_MAPPA}}
+        <div class="derive">
+          <span class="d-chip g">Distanze reali dal decollo · haversine sulle coordinate del club</span>
+          <span class="d-chip">Proiezione equirettangolare</span>
+        </div>
+      </section>
+      <!-- ══════ PROFILO ══════ -->
+      <section class="panel" style="height:52mm;">
+        <div class="p-head"><span class="p-num">03</span><span class="p-title">{{PROFILO_TITOLO}}</span><span class="p-rule"></span><span class="p-note">sounding del modello</span></div>
+        {{SVG_PROFILO}}
+        <div class="derive">{{PROFILO_DERIVE}}</div>
+      </section>
     </div>
-  </div>
 
-  <!-- K. PROBABILITÀ DI CUMULI -->
-  <div class="panel cumuli">
-    <div class="panel-head">PROBABILITÀ DI CUMULI</div>
-    <div class="tiles">{{CUMULI_TILES}}</div>
-  </div>
+    <div class="row2">
+      <!-- ══════ INDICI ══════ -->
+      <section class="panel" style="height:44mm;">
+        <div class="p-head"><span class="p-num">04</span><span class="p-title">INDICI PER IL VOLO</span><span class="p-rule"></span></div>
+        {{INDICI_ROWS}}
+        <div class="i-legend">Scala: <b style="color:#7DD3FC;">1 debole</b> · <b style="color:#FBBF24;">2 discreto</b> · <b style="color:#6EE7B7;">3 marcato</b> — favorevole, tranne Convergenze e Rischio temporali</div>
+      </section>
+      <!-- ══════ TERMICHE ══════ -->
+      <section class="panel" style="height:44mm;">
+        <div class="p-head"><span class="p-num">05</span><span class="p-title">TERMICHE DEL GIORNO</span><span class="p-rule"></span></div>
+        <div class="t-grid">{{TERMICHE_TILES}}</div>
+      </section>
+    </div>
 
-  <!-- foto valle di fondo -->
-  <div class="footer-photo"><img src="{{FOTO_VALLE}}" alt=""></div>
+    <div class="row2">
+      <!-- ══════ VENTO AI LIVELLI ══════ -->
+      <section class="panel" style="height:42.6mm;">
+        <div class="p-head"><span class="p-num">06</span><span class="p-title">VENTO AI LIVELLI</span><span class="p-rule"></span><span class="p-note">freccia = direzione del flusso (verso cui spinge)</span></div>
+        {{VENTO_ROWS}}
+        <div class="derive" style="margin-top:1.2mm;">{{VENTO_DERIVE}}</div>
+      </section>
+      <!-- ══════ CROSS ══════ -->
+      <section class="panel" style="height:42.6mm;">
+        <div class="p-head"><span class="p-num">07</span><span class="p-title">CONDIZIONI PER IL CROSS</span><span class="p-rule"></span></div>
+        {{CROSS_PUNTI}}
+        <div class="c-badge">{{ICONA_CLOCK_G}}<div class="c-bl">{{CROSS_FINESTRA_LABEL}}</div><div class="c-bw">{{CROSS_FINESTRA}}</div></div>
+      </section>
+    </div>
 
-  <!-- M. CONSIGLI DEL GIORNO -->
-  <div class="panel consigli">
-    <div class="panel-head">CONSIGLI DEL GIORNO</div>
-    <div class="rows">{{CONSIGLI_ROWS}}</div>
-  </div>
+    <div class="row2">
+      <!-- ══════ CUMULI ══════ -->
+      <section class="panel" style="height:28.5mm;">
+        <div class="p-head"><span class="p-num">08</span><span class="p-title">{{CUMULI_TITOLO}}</span><span class="p-rule"></span><span class="p-note">cieli reali · anello = probabilità</span></div>
+        <div class="cu-grid">{{CUMULI_TILES}}</div>
+        <div class="cu-pk">{{CUMULI_PICCO}}</div>
+      </section>
+      <!-- ══════ CONSIGLI ══════ -->
+      <section class="panel" style="height:28.5mm;">
+        <div class="p-head"><span class="p-num">09</span><span class="p-title">CONSIGLI DEL GIORNO</span><span class="p-rule"></span></div>
+        {{CONSIGLI_ROWS}}
+      </section>
+    </div>
+  </main>
 
-  <!-- N. CHIUSURA -->
-  <svg class="footer-wave" viewBox="0 0 794 1123" preserveAspectRatio="none">
-    <defs>
-      <linearGradient id="waveBlue" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#1B4E8F"/><stop offset="0.5" stop-color="#123B6D"/><stop offset="1" stop-color="#0D2F5B"/>
-      </linearGradient>
-      <linearGradient id="waveGold" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="#F7C948"/><stop offset="1" stop-color="#FFDF7E"/>
-      </linearGradient>
-    </defs>
-    <path d="M0 962 C 120 940, 240 936, 400 948 C 560 960, 680 972, 794 962 L794 1123 L0 1123 Z" fill="url(#waveBlue)"/>
-    <path d="M0 951 C 130 927, 260 924, 420 937 C 570 949, 690 958, 794 950 L794 958 C 690 967, 560 968, 400 956 C 245 945, 120 949, 0 962 Z" fill="url(#waveGold)"/>
-  </svg>
-
-  <div class="slogan-foot">
-    <div class="script">{{FOOTER_SLOGAN}}</div>
-    <svg viewBox="0 0 200 16"><path d="M4 11 C 55 3, 145 3, 196 9" fill="none" stroke="#F7C948" stroke-width="4.4" stroke-linecap="round"/></svg>
-  </div>
-  <div class="logo-foot">{{LOGO_FOOT}}</div>
-  <div class="foot-credit">{{CREDITO_FOOT}}</div>
+  <!-- ══════ FOOTER ══════ -->
+  <footer class="footer">
+    <div class="f-brand">{{LOGO_RABBIT}}<div class="f-wm">LA METEO <span>DEI CONIGLI</span></div></div>
+    <div class="f-slogan">{{FOOTER_SLOGAN}}</div>
+    <div class="f-src">{{FONTI}}<br>Modello riutilizzabile: <b>report.json → node generate.mjs</b></div>
+  </footer>
 </div>
 </body>
 </html>
