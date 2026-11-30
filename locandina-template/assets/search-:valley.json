@@ -1,0 +1,51 @@
+{
+  "success": true,
+  "query": "green alpine valley forest and rocky peaks western alps landscape",
+  "count": 6,
+  "ranked": false,
+  "captioned_count": 0,
+  "results": [
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/30264f7858b5.jpg",
+      "caption": "",
+      "source": "Outside Magazine",
+      "original_width": "2400px",
+      "original_height": "1350px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/a68383a1926d.jpg",
+      "caption": "",
+      "source": "TheTravel",
+      "original_width": "1650px",
+      "original_height": "928px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/883770fd24a7.jpg",
+      "caption": "",
+      "source": "Dreamstime",
+      "original_width": "1200px",
+      "original_height": "1690px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/0e1122428af7.jpg",
+      "caption": "",
+      "source": "Grand Lake",
+      "original_width": "1920px",
+      "original_height": "1440px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/968f06e0b42e.jpeg",
+      "caption": "",
+      "source": "Backcountry Journeys",
+      "original_width": "1334px",
+      "original_height": "2000px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/8277ec754397.jpg",
+      "caption": "",
+      "source": "Unsplash",
+      "original_width": "3000px",
+      "original_height": "2250px"
+    }
+  ]
+}

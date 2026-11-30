@@ -1,0 +1,65 @@
+{
+  "success": true,
+  "query": "clear blue sky with no clouds photograph",
+  "count": 8,
+  "ranked": false,
+  "captioned_count": 0,
+  "results": [
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/2869ddea28e6.jpg",
+      "caption": "",
+      "source": "Shutterstock",
+      "original_width": "1500px",
+      "original_height": "992px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/c462d2dc7f62.jpg",
+      "caption": "",
+      "source": "Alamy",
+      "original_width": "1300px",
+      "original_height": "956px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/859c53017585.jpg",
+      "caption": "",
+      "source": "Alamy",
+      "original_width": "1300px",
+      "original_height": "945px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/c576fa4264a2.jpg",
+      "caption": "",
+      "source": "Shutterstock",
+      "original_width": "1125px",
+      "original_height": "1600px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/7a1cca7ddd94.jpg",
+      "caption": "",
+      "source": "Reddit",
+      "original_width": "3924px",
+      "original_height": "2943px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/10258b7cc9c9.jpeg",
+      "caption": "",
+      "source": "Pexels",
+      "original_width": "2316px",
+      "original_height": "3088px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/422e260c18e7.jpg",
+      "caption": "",
+      "source": "YAY Images",
+      "original_width": "1600px",
+      "original_height": "1064px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/c9c508a4dd42.jpg",
+      "caption": "",
+      "source": "Amazon UK",
+      "original_width": "890px",
+      "original_height": "1000px"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "success": true,
+  "query": "big fluffy white cumulus clouds covering half the blue sky",
+  "count": 6,
+  "ranked": false,
+  "captioned_count": 0,
+  "results": [
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/5f5038efd650.jpg",
+      "caption": "",
+      "source": "CostaCover",
+      "original_width": "1080px",
+      "original_height": "810px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/e13c8941e84d.jpg",
+      "caption": "",
+      "source": "Dreamstime",
+      "original_width": "1205px",
+      "original_height": "1690px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/3464c618115c.jpg",
+      "caption": "",
+      "source": "GQ",
+      "original_width": "2000px",
+      "original_height": "1125px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/709522b3a28b.jpg",
+      "caption": "",
+      "source": "Handmadefont",
+      "original_width": "1184px",
+      "original_height": "792px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/e6774cc62b22.jpg",
+      "caption": "",
+      "source": "A-Z Animals",
+      "original_width": "1000px",
+      "original_height": "1440px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/436838098db2.png",
+      "caption": "",
+      "source": "WGME",
+      "original_width": "1320px",
+      "original_height": "743px"
+    }
+  ]
+}

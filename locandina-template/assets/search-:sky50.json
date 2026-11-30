@@ -1,0 +1,65 @@
+{
+  "success": true,
+  "query": "fluffy white cumulus clouds covering half the sky photograph",
+  "count": 8,
+  "ranked": false,
+  "captioned_count": 0,
+  "results": [
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/db14c5415e5c.jpg",
+      "caption": "",
+      "source": "Milton & King",
+      "original_width": "1100px",
+      "original_height": "1320px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/6f35fde25891.jpg",
+      "caption": "",
+      "source": "Alamy",
+      "original_width": "866px",
+      "original_height": "1390px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/d6beea7e0f60.jpg",
+      "caption": "",
+      "source": "New Zealand Geographic",
+      "original_width": "2000px",
+      "original_height": "1301px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/071bef61b5a9.jpg",
+      "caption": "",
+      "source": "Unsplash",
+      "original_width": "3000px",
+      "original_height": "2000px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/1c75391e57ed.jpg",
+      "caption": "",
+      "source": "New Zealand Geographic",
+      "original_width": "851px",
+      "original_height": "1300px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/e0839a61207e.jpg",
+      "caption": "",
+      "source": "Shutterstock",
+      "original_width": "1500px",
+      "original_height": "1225px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/0daeab754cf4.jpg",
+      "caption": "",
+      "source": "StockCake",
+      "original_width": "1024px",
+      "original_height": "1024px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/0a75662366f8.jpg",
+      "caption": "",
+      "source": "Outforia",
+      "original_width": "1536px",
+      "original_height": "1024px"
+    }
+  ]
+}

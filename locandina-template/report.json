@@ -1,0 +1,140 @@
+{
+  "_comment": "Modello dati del template «La Meteo dei Conigli». Compila un nuovo JSON con i dati del report del giorno e lancia: node generate.mjs — la struttura grafica resta identica. Le coordinate dei siti provengono da src/data/club-sites.json (dati reali del club).",
+
+  "brand": {
+    "riga1": "LA METEO",
+    "riga2": "DEI CONIGLI",
+    "tagline": "Previsioni per chi vola",
+    "slogan": "Montagne, cielo, libertà",
+    "footerSlogan": "Vola informato. Vola sicuro.\nVola rispettando le nostre montagne.",
+    "fonti": "Fonti: Open-Meteo · ECMWF 0.1°"
+  },
+
+  "localita": "ROCCA DI MONTOSO",
+  "data": "SABATO 16 MAGGIO 2026",
+  "aggiornamento": "16/05/2026 ore 14:00",
+
+  "riepilogo": [
+    { "icona": "sole",   "valore": "15°",    "etichetta": "alla partenza\n(ore 8:00)" },
+    { "icona": "termometro", "valore": "26°", "etichetta": "in pianura\n(ore 15:00)" },
+    { "icona": "montagna", "valore": "3.200 m", "suffisso": "", "etichetta": "zero termico\nnel pomeriggio" },
+    { "icona": "vento",  "valore": "WNW",    "seconda": "5–15 km/h", "etichetta": "in quota (2.000 m)" },
+    { "icona": "pioggia", "valore": "10%",   "etichetta": "probabilità\nprecipitazioni" }
+  ],
+
+  "verdetto": {
+    "titolo": "GIORNATA FAVORABILE AL VOLO",
+    "testo": "Ottime condizioni per termiche e cross. Attenzione a possibili sviluppi cumuliformi nel pomeriggio."
+  },
+
+  "andamento": {
+    "ore": [
+      { "ora": "08:00", "icona": "sole",       "temp": "15°" },
+      { "ora": "11:00", "icona": "sole",       "temp": "20°" },
+      { "ora": "14:00", "icona": "sole",       "temp": "25°" },
+      { "ora": "17:00", "icona": "sole-nuvola", "temp": "24°" },
+      { "ora": "20:00", "icona": "luna",       "temp": "18°" }
+    ],
+    "testo": "Mattinata stabile e soleggiata. Termiche attive tra le 11 e le 12. Massima attività termica nel primo pomeriggio. Possibile sviluppo di cumuli nel tardo pomeriggio. In serata cielo sereno."
+  },
+
+  "mappa": {
+    "titolo": "MAPPA DEL VENTO A 2.000 m",
+    "quota": "2.000 m",
+    "ventoDir": "WNW",
+    "ventoKmh": 15,
+    "siti": [
+      { "nome": "Monte viso",       "elev": "3.841 m",  "lat": 44.6759, "lon": 7.0812, "principale": false, "tipo": "vetta" },
+      { "nome": "Rocca di Montoso", "elev": null,       "lat": 44.7644, "lon": 7.2498, "principale": true,  "tipo": "sito" },
+      { "nome": "Pian Munè",        "elev": null,       "lat": 44.6386, "lon": 7.2309, "principale": false, "tipo": "sito" },
+      { "nome": "Malanotte",        "elev": null,       "lat": 44.2587, "lon": 7.7943, "principale": false, "tipo": "sito" }
+    ],
+    "area": { "latN": 44.92, "latS": 44.12, "lonW": 6.90, "lonE": 8.19 },
+    "valle": "Valle Po",
+    "scalaMax": 60,
+    "modello": "ECMWF 0.1°",
+    "validita": "16/05/2026 ore 14:00"
+  },
+
+  "profilo": {
+    "titolo": "PROFILO TERMO E STRATI",
+    "yMax": 4000,
+    "xMin": -10,
+    "xMax": 30,
+    "zeroTermico": 3200,
+    "zonaBassaFinoA": 1300,
+    "zonaAltaDa": 2200,
+    "nota1": "Aria stabile\nin quota",
+    "nota2": "Basse termiche stimate\nnei bassi strati",
+    "temperatura": [ { "q": 0, "t": 27 }, { "q": 1000, "t": 18 }, { "q": 2000, "t": 9 }, { "q": 3000, "t": 1 }, { "q": 4000, "t": -8 } ],
+    "rugiada":     [ { "q": 0, "t": 13 }, { "q": 1000, "t": 9 },  { "q": 2000, "t": 2 }, { "q": 3000, "t": -6 }, { "q": 4000, "t": -12 } ]
+  },
+
+  "indici": [
+    { "voce": "Condizioni generali", "livello": 3 },
+    { "voce": "Termiche",            "livello": 3 },
+    { "voce": "Cross",               "livello": 3 },
+    { "voce": "Convergenze",         "livello": 1 },
+    { "voce": "Rischio temporali",   "livello": 1 },
+    { "voce": "Stabilità",           "livello": 3 },
+    { "voce": "Qualità dell'aria",   "livello": 2 }
+  ],
+
+  "termiche": [
+    { "icona": "ascendenza",  "etichetta": "Inizio attività",  "valore": "11:00" },
+    { "icona": "sole",        "etichetta": "Massima attività", "valore": "13:00 – 16:00" },
+    { "icona": "montagna",    "etichetta": "Quota base",       "valore": "1.600 – 2.000 m" },
+    { "icona": "manica",      "etichetta": "Forza media",      "valore": "2 – 4 m/s", "nota": "(punte 5 m/s)" }
+  ],
+
+  "ventoLivelli": [
+    { "quota": "500 m",   "dir": "SW",  "kmh": 5 },
+    { "quota": "1.000 m", "dir": "W",   "kmh": 8 },
+    { "quota": "1.500 m", "dir": "WNW", "kmh": 12 },
+    { "quota": "2.000 m", "dir": "WNW", "kmh": 15 },
+    { "quota": "2.500 m", "dir": "WNW", "kmh": 20 },
+    { "quota": "3.000 m", "dir": "WNW", "kmh": 25 }
+  ],
+
+  "cross": {
+    "punti": [
+      "Buona finestra temporale da metà mattina al tardo pomeriggio",
+      "Venti in quota da WNW regolari e non troppo forti",
+      "Buone possibilità di trasporti e linee di cresta",
+      "Attenzione a possibili sviluppi cumuliformi dopo le 17:00",
+      "Verificare sempre l'evoluzione locale"
+    ],
+    "finestraEtichetta": "Finestra migliore\nper il cross:",
+    "finestra": "12:00 – 17:00"
+  },
+
+  "cumuli": {
+    "titolo": "PROBABILITÀ DI CUMULI",
+    "ore": [
+      { "ora": "09:00", "percent": 0,  "foto": "clear",   "zoom": "60% 40%" },
+      { "ora": "11:00", "percent": 10, "foto": "cumulus", "zoom": "46% 40%" },
+      { "ora": "13:00", "percent": 30, "foto": "few",     "zoom": "70% 45%" },
+      { "ora": "15:00", "percent": 50, "foto": "cumulus", "zoom": "70% 65%" },
+      { "ora": "17:00", "percent": 40, "foto": "few",     "zoom": "35% 55%" },
+      { "ora": "19:00", "percent": 10, "foto": "clear",   "zoom": "30% 70%" }
+    ]
+  },
+
+  "consigli": [
+    { "icona": "parapendio", "testo": "Decollo non troppo presto: il sole scalda i versanti dopo le 10:00" },
+    { "icona": "turbolenza", "testo": "Sfrutta le linee di cresta e i versanti soleggiati" },
+    { "icona": "nuvola",     "testo": "Controlla l'evoluzione dei cumuli nel pomeriggio" },
+    { "icona": "casco",      "testo": "Porta con te strumenti di sicurezza e un piano di rientro" },
+    { "icona": "cuore",      "testo": "Rispetta l'ambiente e gli altri fruitori della montagna" }
+  ],
+
+  "foto": {
+    "hero": "assets/hero.jpg",
+    "valle": "assets/valley.jpg",
+    "cieli": {
+      "clear": "assets/sky-clear.jpg",
+      "few": "assets/sky-few.jpg",
+      "cumulus": "assets/sky-cumulus.jpg"
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "success": true,
+  "query": "paraglider pilots flying over snowy alpine mountain peaks panorama",
+  "count": 6,
+  "ranked": false,
+  "captioned_count": 0,
+  "results": [
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/d6d74352a694.jpg",
+      "caption": "",
+      "source": "Alamy",
+      "original_width": "1300px",
+      "original_height": "956px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/b80d532584f2.jpg",
+      "caption": "",
+      "source": "WAUG",
+      "original_width": "1280px",
+      "original_height": "1120px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/6841e0df7de5.jpg",
+      "caption": "",
+      "source": "Zermatt Tickets",
+      "original_width": "1600px",
+      "original_height": "1000px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/fceee636f9d2.jpg",
+      "caption": "",
+      "source": "Barbarahof Werfenweng",
+      "original_width": "1333px",
+      "original_height": "750px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/daa1ad8a3923.jpg",
+      "caption": "",
+      "source": "Flying Max",
+      "original_width": "6000px",
+      "original_height": "4000px"
+    },
+    {
+      "original_url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/668719f55562.jpg",
+      "caption": "",
+      "source": "Swiss Activities",
+      "original_width": "1280px",
+      "original_height": "960px"
+    }
+  ]
+}
