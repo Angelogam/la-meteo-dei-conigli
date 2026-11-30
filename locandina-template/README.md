@@ -1,24 +1,18 @@
-# Template locandine «CIELO PROFONDO» — La Meteo dei Conigli (v2)
+# Template locandine «ALBA» — La Meteo dei Conigli (v3)
 
 Modello grafico riutilizzabile per tutte le future locandine meteorologiche
-del club. Edizione «cielo profondo»: notte alpina, aurora smeraldo, pannelli
-glass, stelle deterministiche — codice riscritto da zero rispetto alla v1.
-
-**Principi del modello**
-
-- Nessun dato inventato: tutto ciò che compare proviene da `report.json`.
-- Le sezioni senza dati mostrano «Dato non disponibile» (mai campi vuoti).
-- Design inclusivo: ogni grafico ha valori numerici e etichette di testo;
-  nessuna informazione è trasmessa dal solo colore.
-- I dati derivati (distanze, gradienti, spread, massimi) sono calcolati dal
-  codice a partire dai dati reali del report e sempre etichettati come tali.
+del club. Edizione «Alba», umanizzata: carta calda, foto grandi, poche parole
+semplici. Risponde solo alle domande che un pilota si pone davvero — esco o
+resto a casa? a che ora? rischio cumuli? Nessun dato inventato: tutto
+provviene da `report.json` (l'unico valore calcolato è il picco dei cumuli,
+etichettato come tale).
 
 ## Struttura
 
 ```
 locandina-template/
-├── generate.mjs      ← il generatore (dati → locandina, calcoli derivati, SVG)
-├── template.html     ← design system «cielo profondo» (CSS + struttura)
+├── generate.mjs      ← il generatore (dati → locandina)
+├── template.html     ← design system «Alba» (CSS + struttura)
 ├── report.json       ← I DATI del report del giorno (l'unico file da compilare)
 ├── fonts/            ← Montserrat, Inter, Dancing Script (Google Fonts, OFL)
 ├── assets/           ← foto reali del club + fonti di ricerca (search-*.json)
@@ -36,25 +30,21 @@ locandina-template/
 Requisiti: Node 18+, Chromium in `~/.cache/ms-playwright` (headless), Pillow
 per il ritaglio PNG.
 
-## Sezioni della locandina
+## Sezioni (poco, ma ciò che conta)
 
-| # | Sezione | Dati dal report | Derivati calcolati dal codice |
-|---|---------|-----------------|-------------------------------|
-| — | Hero | brand, località, data, aggiornamento | — |
-| — | Riepilogo (5 tile) | `riepilogo` | — |
-| — | Verdetto | `verdetto` | — |
-| 01 | Andamento della giornata | `andamento.ore` + testo | escursione termica (°C) |
-| 02 | Mappa del vento a 2.000 m | `mappa.siti` (coordinate reali del club) | distanze reali haversine dal decollo, scala km vera |
-| 03 | Profilo termo e strati | `profilo` (T + punto di rugiada) | gradienti medi °C/100 m, spread T–Td minimo |
-| 04 | Indici per il volo | `indici` (scala 1–3, con legenda) | — |
-| 05 | Termiche del giorno | `termiche` | — |
-| 06 | Vento ai livelli | `ventoLivelli` (500 → 3.000 m) | direzione prevalente, massimo, incremento per livello |
-| 07 | Condizioni per il cross | `cross` | — |
-| 08 | Probabilità di cumuli | `cumuli.ore` + foto cieli reali | picco di probabilità |
-| 09 | Consigli del giorno | `consigli` | — |
+| Sezione | Dati dal report | Derivati calcolati dal codice |
+|---|---|---|
+| Hero | brand, località, data, aggiornamento | — |
+| Verdetto | `verdetto` | — |
+| I numeri del giorno (5 tile) | `riepilogo` | — |
+| La giornata, ora per ora | `andamento.ore` + testo | — |
+| In cielo (3 carte amichevoli) | `termiche`, `riepilogo` (zero termico), `cumuli.ore` | picco dei cumuli |
+| Se sogni il cross (3 punti chiave + finestra) | `cross` (primi 3 punti) | — |
+| I cumuli (6 foto con anelli %) | `cumuli.ore` + foto cieli reali | picco |
+| Buono a sapersi (5 consigli) | `consigli` | — |
 
-La mappa usa una proiezione equirettangolare con correzione di latitudine:
-la barra «20 km» è nella scala reale dell'area cartografata.
+Se una sezione non ha dati, mostra «Dato non disponibile per questo report»:
+mai campi vuoti, mai valori inventati.
 
 ## Fonti
 
