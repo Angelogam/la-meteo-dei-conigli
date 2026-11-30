@@ -231,6 +231,7 @@ export interface WindRow {
   dirDeg: number | null;
   speedMin: number;
   speedMax: number;
+  temp: number | null;
 }
 
 export interface TurbRow {
@@ -375,27 +376,30 @@ function windAtAltitudeFromSounding(
   sounding: LocandinaSounding,
   altitude: number,
   hours: MeteoHourly[],
-): { speeds: number[]; dirs: number[] } | null {
+): { speeds: number[]; dirs: number[]; temps: number[] } | null {
   const byHour = new Map<number, SoundingHour>();
   for (const sh of sounding.hours) byHour.set(sh.hour, sh);
   const speeds: number[] = [];
   const dirs: number[] = [];
+  const temps: number[] = [];
   for (const h of hours) {
     const sh = byHour.get(h.time.getHours());
     if (!sh) continue;
     const pts = sh.levels
       .filter((l) => l.speed != null && l.dir != null)
-      .map((l) => ({ alt: l.alt, s: l.speed as number, d: l.dir as number }))
+      .map((l) => ({ alt: l.alt, s: l.speed as number, d: l.dir as number, t: l.temp }))
       .sort((a, b) => a.alt - b.alt);
     if (!pts.length) continue;
     if (altitude <= pts[0].alt) {
       speeds.push(pts[0].s);
       dirs.push(pts[0].d);
+      if (pts[0].t != null) temps.push(pts[0].t);
       continue;
     }
     if (altitude >= pts[pts.length - 1].alt) {
       speeds.push(pts[pts.length - 1].s);
       dirs.push(pts[pts.length - 1].d);
+      if (pts[pts.length - 1].t != null) temps.push(pts[pts.length - 1].t as number);
       continue;
     }
     for (let i = 0; i < pts.length - 1; i++) {
@@ -403,11 +407,16 @@ function windAtAltitudeFromSounding(
         const t = (altitude - pts[i].alt) / (pts[i + 1].alt - pts[i].alt || 1);
         speeds.push(pts[i].s + t * (pts[i + 1].s - pts[i].s));
         dirs.push(circLerp(pts[i].d, pts[i + 1].d, t));
+        const ta = pts[i].t;
+        const tb = pts[i + 1].t;
+        if (ta != null && tb != null) temps.push(ta + t * (tb - ta));
+        else if (ta != null) temps.push(ta);
+        else if (tb != null) temps.push(tb);
         break;
       }
     }
   }
-  return speeds.length ? { speeds, dirs } : null;
+  return speeds.length ? { speeds, dirs, temps } : null;
 }
 
 export function computeLocandinaData(input: LocandinaInput): LocandinaData {
@@ -523,7 +532,13 @@ export function computeLocandinaData(input: LocandinaInput): LocandinaData {
      Con il sounding del modello ogni riga è il vento REALE interpolato
      alla quota; senza si stima dal profilo base (nota onesta in tabella). */
   const levels: number[] = [];
-  for (let s = 0; s <= 4000; s += 250) levels.push(elevation + s);
+  let q = elevation;
+  while (q <= 4000) {
+    levels.push(q);
+    q += 250;
+  }
+  // limit to max ~14 righe per stare sul pannello: decollo + 13×250 ≈ 3250 altrimenti
+  if (levels.length > 14) levels.length = 14;
   let anyReal = false;
   const windRows: WindRow[] = levels.map((L) => {
     const real = realSounding ? windAtAltitudeFromSounding(realSounding, L, hours) : null;
@@ -536,7 +551,8 @@ export function computeLocandinaData(input: LocandinaInput): LocandinaData {
       const dd = real.dirs.slice().sort((a, b) => a - b);
       const dirDeg = dd.length ? Math.round(dd[Math.floor(dd.length / 2)]) : null;
       const dir = dirName(dirDeg);
-      return { quota: L, dir, dirDeg, speedMin: lo, speedMax: hi };
+      const tempReal = real.temps != null ? real.temps : null;
+      return { quota: L, dir, dirDeg, speedMin: lo, speedMax: hi, temp: tempReal };
     }
     const speeds: number[] = [];
     for (const h of hours) {
@@ -556,7 +572,7 @@ export function computeLocandinaData(input: LocandinaInput): LocandinaData {
     const dd = dirs.filter((d): d is number => typeof d === "number");
     const dirDeg = dd.length ? Math.round(dd.slice().sort((a, b) => a - b)[Math.floor(dd.length / 2)]) : null;
     const dir = dd.length ? dirName(dirDeg) : "Var";
-    return { quota: L, dir, dirDeg, speedMin: lo, speedMax: hi };
+    return { quota: L, dir, dirDeg, speedMin: lo, speedMax: hi, temp: null };
   });
   const windSource: LocandinaData["windSource"] = anyReal ? "modello" : "stima";
 
