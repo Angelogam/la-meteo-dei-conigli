@@ -49,14 +49,15 @@
   .page { position: relative; width: 210mm; height: 297mm; overflow: hidden; }
 
   /* ══════════════ HERO ══════════════ */
-  .hero { position: absolute; top: 0; left: 0; width: 210mm; height: 76mm; overflow: hidden; }
+  .hero { position: absolute; top: 0; left: 0; width: 210mm; height: 70mm; overflow: hidden;
+    border-radius: 0 0 7mm 7mm; }
   .hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
   .hero-veil { position: absolute; inset: 0;
     background: linear-gradient(180deg,
-      rgba(18,40,64,0.38) 0%, rgba(18,40,64,0.10) 30%,
-      rgba(18,40,64,0.14) 55%, rgba(247,242,233,0.60) 82%, #F7F2E9 100%);
+      rgba(18,40,64,0.40) 0%, rgba(18,40,64,0.12) 30%,
+      rgba(18,40,64,0.16) 58%, rgba(18,40,64,0.34) 100%);
   }
-  .hero-in { position: absolute; inset: 0; padding: 6mm 9mm 5.5mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .hero-in { position: absolute; inset: 0; padding: 6mm 9mm 6mm; display: flex; flex-direction: column; justify-content: space-between; }
   .wordmark { font-family: 'Montserrat'; font-weight: 900; font-size: 7.6mm; line-height: 1; letter-spacing: 0.12em;
     color: #fff; text-shadow: 0 0.5mm 2mm rgba(8,24,40,0.55); }
   .wordmark span { color: #FFD98A; }
@@ -76,7 +77,7 @@
   .chip-upd svg { width: 3mm; height: 3mm; }
 
   /* ══════════════ CORPO ══════════════ */
-  main { position: relative; padding: 68mm 8mm 0; display: flex; flex-direction: column; gap: 2.2mm; }
+  main { position: relative; padding: 72mm 8mm 0; display: flex; flex-direction: column; gap: 2mm; }
 
   .card { background: var(--card); border: 0.3mm solid var(--line); border-radius: 5.5mm;
     box-shadow: 0 1mm 3mm rgba(22,50,79,0.07); }
@@ -87,38 +88,38 @@
   .p-rule { flex: 1; height: 0.4mm; border-radius: 99px; background: linear-gradient(90deg, rgba(22,50,79,0.22), transparent); }
 
   /* ── verdetto ── */
-  .verdetto { display: flex; align-items: center; gap: 4mm; padding: 3mm 5mm; border-radius: 5.5mm;
+  .verdetto { display: flex; align-items: center; gap: 4mm; padding: 2.6mm 5mm; border-radius: 5.5mm;
     background: var(--card); border: 0.3mm solid var(--line); border-left: 1.6mm solid var(--green2);
     box-shadow: 0 1mm 3mm rgba(22,50,79,0.08); }
-  .v-badge { flex: none; width: 11mm; height: 11mm; border-radius: 50%; background: rgba(47,163,107,0.14);
+  .v-badge { flex: none; width: 10mm; height: 10mm; border-radius: 50%; background: rgba(47,163,107,0.14);
     display: flex; align-items: center; justify-content: center; }
-  .v-badge svg { width: 6.4mm; height: 6.4mm; }
+  .v-badge svg { width: 6mm; height: 6mm; }
   .v-title { font-family: 'Montserrat'; font-weight: 800; font-size: 4.3mm; color: var(--green); letter-spacing: 0.03em; }
   .v-txt { font-size: 2.9mm; color: var(--ink2); line-height: 1.35; margin-top: 0.9mm; }
 
   /* ── riepilogo ── */
   .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.4mm; }
-  .stat { padding: 2.6mm 1.5mm 2.4mm; text-align: center; }
-  .s-ico { width: 8mm; height: 8mm; margin: 0 auto 1.3mm; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-  .s-ico svg { width: 5mm; height: 5mm; }
+  .stat { padding: 2.2mm 1.5mm 2mm; text-align: center; }
+  .s-ico { width: 7.4mm; height: 7.4mm; margin: 0 auto 1.1mm; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .s-ico svg { width: 4.6mm; height: 4.6mm; }
   .s-val { font-family: 'Montserrat'; font-weight: 800; font-size: 4.6mm; color: var(--ink); line-height: 1; }
   .s-val small { font-size: 2.4mm; font-weight: 700; color: var(--ink2); }
   .s-2nd { font-size: 2.6mm; font-weight: 700; color: var(--amber); margin-top: 0.7mm; line-height: 1; }
   .s-lb { font-size: 2.35mm; font-weight: 500; color: var(--ink2); line-height: 1.25; margin-top: 0.9mm; }
 
   /* ── la giornata ── */
-  .giornata { padding: 3.6mm 5mm 3.4mm; }
-  .timeline { display: flex; align-items: flex-start; margin-top: 3mm; }
+  .giornata { padding: 3mm 5mm 2.4mm; }
+  .timeline { display: flex; align-items: flex-start; margin-top: 1.8mm; }
   .t-station { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1.2mm; position: relative; }
-  .t-dot { width: 9.5mm; height: 9.5mm; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  .t-dot { width: 8.8mm; height: 8.8mm; border-radius: 50%; display: flex; align-items: center; justify-content: center;
     background: var(--paper); border: 0.35mm solid var(--line); }
-  .t-dot svg { width: 5.6mm; height: 5.6mm; }
+  .t-dot svg { width: 5.2mm; height: 5.2mm; }
   .t-temp { font-family: 'Montserrat'; font-weight: 800; font-size: 4.1mm; color: var(--ink); line-height: 1; }
   .t-ora { font-size: 2.6mm; font-weight: 600; color: var(--ink3); }
-  .t-station:not(:last-child)::after { content: ''; position: absolute; top: 4.6mm; left: calc(50% + 5.5mm);
-    width: calc(100% - 11mm); border-top: 0.45mm dashed rgba(22,50,79,0.22); }
-  .a-testo { margin-top: 2.4mm; padding: 1.9mm 3mm; border-radius: 3mm; background: var(--paper);
-    font-size: 2.7mm; color: var(--ink2); line-height: 1.38; }
+  .t-station:not(:last-child)::after { content: ''; position: absolute; top: 4.3mm; left: calc(50% + 5.2mm);
+    width: calc(100% - 10.4mm); border-top: 0.45mm dashed rgba(22,50,79,0.22); }
+  .a-testo { margin-top: 1.6mm; padding: 1.7mm 3mm; border-radius: 3mm; background: var(--paper);
+    font-size: 2.55mm; color: var(--ink2); line-height: 1.3; }
 
   /* ── in cielo ── */
   .cielo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.4mm; }
@@ -132,20 +133,20 @@
   .row2 { display: grid; grid-template-columns: 96mm 1fr; gap: 2.6mm; }
 
   /* ── cross ── */
-  .cross { padding: 3.6mm 4.6mm; }
-  .c-pt { display: flex; gap: 2.4mm; align-items: flex-start; margin-top: 2.6mm; }
+  .cross { padding: 3mm 4.6mm 2.4mm; }
+  .c-pt { display: flex; gap: 2.4mm; align-items: flex-start; margin-top: 1.8mm; }
   .c-ck { flex: none; width: 4.2mm; height: 4.2mm; margin-top: 0.3mm; }
   .c-tx { font-size: 2.85mm; color: var(--ink2); line-height: 1.3; }
-  .c-badge { margin-top: 2.2mm; display: flex; align-items: center; gap: 3mm; padding: 2mm 3.4mm; border-radius: 4mm;
+  .c-badge { margin-top: 1.6mm; display: flex; align-items: center; gap: 3mm; padding: 1.6mm 3.4mm; border-radius: 4mm;
     background: linear-gradient(90deg, rgba(232,155,44,0.14), rgba(232,155,44,0.05));
     border: 0.4mm solid rgba(232,155,44,0.45); }
-  .c-badge svg { width: 5.6mm; height: 5.6mm; }
+  .c-badge svg { width: 5.2mm; height: 5.2mm; }
   .c-bl { font-size: 2.6mm; font-weight: 600; color: var(--ink2); line-height: 1.2; }
   .c-bw { font-family: 'Montserrat'; font-weight: 800; font-size: 6.4mm; color: var(--amber); line-height: 1; white-space: nowrap; }
 
   /* ── cumuli ── */
-  .cumuli { padding: 3.6mm 4.6mm; }
-  .cu-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1.8mm; margin-top: 2.8mm; }
+  .cumuli { padding: 3mm 4.6mm 2.4mm; }
+  .cu-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1.8mm; margin-top: 2.2mm; }
   .cu-card { position: relative; border-radius: 3.4mm; overflow: hidden; height: 21mm; border: 0.3mm solid var(--line); }
   .cu-foto { position: absolute; inset: 0; background-size: 190% auto; background-repeat: no-repeat; }
   .cu-veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,26,44,0.30), rgba(10,26,44,0.06) 42%, rgba(10,26,44,0.72)); }
@@ -154,16 +155,16 @@
   .cu-ring { position: absolute; bottom: 1mm; left: 50%; transform: translateX(-50%); }
   .cu-ring svg { display: block; }
   .cu-pct { font-family: 'Montserrat'; font-weight: 800; fill: #fff; }
-  .cu-pk { margin-top: 2mm; font-size: 2.4mm; font-weight: 600; color: var(--ink2); text-align: center; }
+  .cu-pk { margin-top: 1.6mm; font-size: 2.4mm; font-weight: 600; color: var(--ink2); text-align: center; }
   .cu-pk em { font-style: normal; color: var(--amber); font-weight: 800; }
 
   /* ── consigli ── */
-  .consigli { padding: 3.4mm 4.6mm 2.6mm; }
-  .k-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2mm 4mm; margin-top: 1.8mm; }
-  .k-row { display: flex; gap: 2.4mm; align-items: center; padding: 0.9mm 0; }
+  .consigli { padding: 2.4mm 4.6mm 1.8mm; }
+  .k-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2mm 4mm; margin-top: 1.4mm; }
+  .k-row { display: flex; gap: 2.4mm; align-items: center; padding: 0.6mm 0; }
   .k-ico { flex: none; width: 5.4mm; height: 5.4mm; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
   .k-ico svg { width: 3.4mm; height: 3.4mm; }
-  .k-tx { font-size: 2.65mm; color: var(--ink2); line-height: 1.3; }
+  .k-tx { font-size: 2.65mm; color: var(--ink2); line-height: 1.25; }
 
   .nondisp { padding: 3mm; text-align: center; font-size: 2.7mm; font-weight: 600; color: var(--ink3); }
 
@@ -220,7 +221,7 @@
     <section class="stats">{{STATS_TILES}}</section>
 
     <!-- ══════ LA GIORNATA ══════ -->
-    <section class="card giornata" style="height:44mm;">
+    <section class="card giornata">
       <div class="p-head"><span class="p-title">La giornata</span><span class="p-sub">ora per ora</span><span class="p-rule"></span></div>
       {{TIMELINE}}
       <div class="a-testo">{{ANDAMENTO_TESTO}}</div>
@@ -234,13 +235,13 @@
 
     <div class="row2">
       <!-- ══════ CROSS ══════ -->
-      <section class="card cross" style="height:41mm;">
+      <section class="card cross">
         <div class="p-head"><span class="p-title">Se sogni il cross</span><span class="p-rule"></span></div>
         {{CROSS_PUNTI}}
         <div class="c-badge">{{ICONA_CLOCK_G}}<div class="c-bl">{{CROSS_FINESTRA_LABEL}}</div><div class="c-bw">{{CROSS_FINESTRA}}</div></div>
       </section>
       <!-- ══════ CUMULI ══════ -->
-      <section class="card cumuli" style="height:41mm;">
+      <section class="card cumuli">
         <div class="p-head"><span class="p-title">I cumuli</span><span class="p-sub">probabilità per ora</span><span class="p-rule"></span></div>
         <div class="cu-grid">{{CUMULI_TILES}}</div>
         <div class="cu-pk">{{CUMULI_PICCO}}</div>
@@ -248,7 +249,7 @@
     </div>
 
     <!-- ══════ CONSIGLI ══════ -->
-    <section class="card consigli" style="height:31mm;">
+    <section class="card consigli">
       <div class="p-head"><span class="p-title">Buono a sapersi</span><span class="p-sub">prima di uscire</span><span class="p-rule"></span></div>
       {{CONSIGLI_ROWS}}
     </section>
