@@ -157,15 +157,13 @@ export default function RadarMappa({ lat, lon, nome, quota }: { lat: number; lon
         const wx = ((tx % (2 ** z)) + 2 ** z) % (2 ** z);
         const wy = Math.max(0, Math.min(2 ** z - 1, ty));
         const dx = Math.round(tx * TILE - left), dy = Math.round(ty * TILE - top);
-        // Esri primaria (verificata valida dall'egress del server 26/11; le
-        // sue tile di errore — trasparenti o chiare — sono scartate qui sotto
-        // e lato server via content-type). Riserva: la STESSA Esri con
-        // nocache stabile per mount — l'errore Esri è intermittente per
-        // periodo/IP: un nuovo fetch passa da un'altra invocazione serverless
-        // (altro egress) e aggira cache browser/CDN dove la tile di errore
-        // può stare ferma 1 ora. Carto è stata tolta dalla catena: da egress
-        // server ora risponde «API KEY REQUIRED» (placeholder, mai disegnarlo).
-        const urlA = `/api/map-tile?prov=esri&z=${z}&x=${wx}&y=${wy}`;
+        // Esri Dark Gray Canvas (provider unico per basemap, Carto rimosso 27/11
+        // per richiesta API key). Le sue tile di errore — trasparenti o chiare —
+        // sono scartate qui sotto e lato server via content-type. Riserva:
+        // la STESSA Esri con nocache stabile per mount — l'errore Esri è
+        // intermittente per periodo/IP: un nuovo fetch passa da un'altra
+        // invocazione serverless (altro egress) e aggira cache browser/CDN.
+        const urlA = `/api/map-tile?z=${z}&x=${wx}&y=${wy}`;
         const urlB = `${urlA}&nocache=${nocacheRef.current}`;
         const im = loadImg(urlA, () => { if (pending === 0) redrawRef.current(); }, urlB, true);
         // se la primaria è una tile di errore si disegna la riserva (già in cache
@@ -406,7 +404,7 @@ export default function RadarMappa({ lat, lon, nome, quota }: { lat: number; lon
             </button>
             <div className="radar-when">
               <span className={"radar-when-time" + (isForecast ? " is-fc" : "")}>{isForecast ? "proiezione" : "radar"} {minutesLabel}</span>
-              <span className="radar-attr">radar © RainViewer · mappa © CARTO/OpenStreetMap · Esri</span>
+              <span className="radar-attr">radar © RainViewer · basemap © Esri Dark Gray</span>
             </div>
           </>
         )}
