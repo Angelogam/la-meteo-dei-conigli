@@ -5,14 +5,8 @@ import { Download, FileImage, FileText, Sparkles, Wind, CloudSun, ShieldAlert, A
 import { generateForecast, generaReportBreve, type ForecastAnalysis } from "@/utils/ForecastAnalyzer";
 import { controllaQualitaPrevisioni, type ValidazioneControllo } from "@/services/agenteControllore";
 import { generateReportMeteo } from "@/utils/generateReportMeteo";
-import {
-  combineLocandinaPages,
-  generateLocandinaPages,
-  locandinaFilename,
-  type LocandinaInput,
-  type LocandinaSounding,
-  type AnalisiReport,
-} from "@/utils/PosterGenerator";
+import { locandinaFilename, type LocandinaSounding, type AnalisiReport } from "@/utils/PosterGenerator";
+import { generateLocandinaV15Page, type LocandinaInput } from "@/utils/PosterGeneratorV15";
 import { jpegsToPdfBlob } from "@/utils/PdfGenerator";
 import { fetchSounding } from "@/utils/sounding";
 import PosterWindgram from "@/components/PosterWindgram";
@@ -54,13 +48,14 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
   const [generated, setGenerated] = useState(false);
   const [busy, setBusy] = useState<BusyKind>(null);
   const [shareHint, setShareHint] = useState<string | null>(null);
-  const [previewFront, setPreviewFront] = useState<{ url: string; blob: Blob } | null>(null);
-  const [previewBack, setPreviewBack] = useState<{ url: string; blob: Blob } | null>(null);
-  /** Pagine già prodotte (fronte + retro): i formati di scarico le riusano senza rigenerare.
+  const [preview, setPreview] = useState<{ url: string; blob: Blob } | null>(null);
+  /** Locandina già prodotta (SINGLE PAGE v15): i formati di scarico la riusano senza rigenerare.
       La versione invalida la cache quando il codice di generazione cambia
       (niente più pagine vecchie "con i testi vecchi" dopo un aggiornamento). */
-  const PAGES_V = 5;
-  const pagesCache = useRef<{ v: number; front: Blob; back: Blob } | null>(null);
+  const PAGES_V = 7;
+  const pagesCache = useRef<{ v: number; page: Blob } | null>(null);
+  /** Ultimo input usato: serve per ri-renderizzare in PNG (senza perdita) a richiesta. */
+  const inputCache = useRef<LocandinaInput | null>(null);
   const previewRef = useRef<HTMLDivElement | null>(null);
   /** 0 = oggi · 1 = domani · 2 = dopodomani (i pulsanti della paletta). */
   const [giorno, setGiorno] = useState(0);
@@ -166,11 +161,8 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
     setBusy(null);
     setShareHint(null);
     pagesCache.current = null;
-    setPreviewFront((old) => {
-      if (old) URL.revokeObjectURL(old.url);
-      return null;
-    });
-    setPreviewBack((old) => {
+    inputCache.current = null;
+    setPreview((old) => {
       if (old) URL.revokeObjectURL(old.url);
       return null;
     });
@@ -250,10 +242,9 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
 
   useEffect(
     () => () => {
-      if (previewFront) URL.revokeObjectURL(previewFront.url);
-      if (previewBack) URL.revokeObjectURL(previewBack.url);
+      if (preview) URL.revokeObjectURL(preview.url);
     },
-    [previewFront, previewBack],
+    [preview],
   );
 
   /* Il retro usa il windgram REALE: se la cattura è in corso aspetta fino a 6 s,
@@ -266,13 +257,13 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
     return windgramRef.current;
   };
 
-  /* ═══ PRODUZIONE DEL REPORT (pipeline completa, 29/11) ═══
+  /* ═══ PRODUZIONE DEL REPORT (pipeline completa) ═══
      1. legge i dati Open-Meteo del giorno (già in pagina);
      2. aspetta il verdetto dell'agente controllore (verifica incrociata);
      3. RILEGGE la valutazione sui dati validati dal consenso (seconda valutazione);
      4. blocca le menzioni di temporali se le fonti non le confermano;
-     5. solo adesso genera fronte + retro con i dati verificati. */
-  const produciPagine = async (): Promise<{ front: Blob; back: Blob; ctrl: ValidazioneControllo | null }> => {
+     5. solo adesso genera la locandina v15 su UNA pagina con i dati verificati. */
+  const produciPagine = async (): Promise<{ page: Blob; ctrl: ValidazioneControllo | null }> => {
     await waitForWindgram();
     const ctrl = await aspettaControllo();
     const oreBase = dayHourly.length ? dayHourly : hourly;
@@ -308,17 +299,15 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
           }
         : null,
     };
-    const pages = await generateLocandinaPages(input, 3200);
-    pagesCache.current = { v: PAGES_V, front: pages.locandina, back: pages.informazioni };
-    setPreviewFront((old) => {
+    inputCache.current = input;
+    /* LOCALLANDINA v15 «finestre leggibili»: UNA sola pagina A4 con i dati verificati */
+    const rendered = await generateLocandinaV15Page(input, "jpg", 3200);
+    pagesCache.current = { v: PAGES_V, page: rendered.blob };
+    setPreview((old) => {
       if (old) URL.revokeObjectURL(old.url);
-      return { url: URL.createObjectURL(pages.locandina), blob: pages.locandina };
+      return { url: URL.createObjectURL(rendered.blob), blob: rendered.blob };
     });
-    setPreviewBack((old) => {
-      if (old) URL.revokeObjectURL(old.url);
-      return { url: URL.createObjectURL(pages.informazioni), blob: pages.informazioni };
-    });
-    return { front: pagesCache.current.front, back: pagesCache.current.back, ctrl };
+    return { page: pagesCache.current.page, ctrl };
   };
 
   /* PRODUCI REPORT: un clic → verifica + 2 pagine A4 generate SUBITO
@@ -330,8 +319,8 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
       const { ctrl } = await produciPagine();
       setShareHint(
         ctrl && ctrl.affidabilita != null && ctrl.fonti.length >= 2
-          ? `Report pronto e VERIFICATO su ${ctrl.fonti.length} fonti (accordo ${ctrl.affidabilita}%): qui sotto le 2 pagine A4.`
-          : "Report pronto: qui sotto vedi le 2 pagine A4. Scegli il formato per scaricarlo.",
+          ? `Locandina pronta e VERIFICATA su ${ctrl.fonti.length} fonti (accordo ${ctrl.affidabilita}%): qui sotto l'anteprima.`
+          : "Locandina pronta: qui sotto vedi l'anteprima. Scegli il formato per scaricarla.",
       );
       previewRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     } catch (err) {
@@ -342,30 +331,30 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
     }
   };
 
-  /* Se le pagine non sono ancora state prodotte, le genera al volo (es. evento dalla paletta). */
-  const getPages = async (): Promise<{ front: Blob; back: Blob }> => {
-    if (pagesCache.current && pagesCache.current.v === PAGES_V) return pagesCache.current;
+  /* Se la locandina non è ancora stata prodotta, la genera al volo (es. evento dalla paletta). */
+  const getPage = async (): Promise<Blob> => {
+    if (pagesCache.current && pagesCache.current.v === PAGES_V) return pagesCache.current.page;
     const p = await produciPagine();
-    return { front: p.front, back: p.back };
+    return p.page;
   };
 
   const handleDownload = async (type: "jpg" | "png" | "pdf") => {
     setBusy(type);
     setShareHint(null);
     try {
-      const { front, back } = await getPages();
+      const page = await getPage();
       if (type === "pdf") {
-        const pdf = await jpegsToPdfBlob([front, back]);
+        const pdf = await jpegsToPdfBlob([page]);
         triggerDownload(pdf, locandinaFilename(siteName, dayDate, "pdf"));
-        setShareHint("PDF A4 scaricato in alta definizione (≈380 DPI): 2 pagine — fronte (venti reali in quota) + retro (report e windgram).");
+        setShareHint("PDF A4 scaricato in alta definizione (≈380 DPI): la locandina «finestre leggibili» su una sola pagina.");
       } else {
         const mime = type === "png" ? "image/png" : "image/jpeg";
-        const combined = await combineLocandinaPages(front, back, mime, 0.95);
-        triggerDownload(combined, locandinaFilename(siteName, dayDate, `report.${type}`));
+        const blob = type === "png" && inputCache.current ? (await generateLocandinaV15Page(inputCache.current, "png", 3200)).blob : page;
+        triggerDownload(blob, locandinaFilename(siteName, dayDate, type));
         setShareHint(
           type === "png"
-            ? "PNG scaricato in alta definizione (≈380 DPI, senza perdita): le 2 pagine A4 del report in un'unica immagine."
-            : "JPG scaricato in alta definizione (≈380 DPI): le 2 pagine A4 del report in un'unica immagine.",
+            ? "PNG scaricato in alta definizione (≈380 DPI, senza perdita): la locandina su una sola pagina."
+            : "JPG scaricato in alta definizione (≈380 DPI): la locandina su una sola pagina.",
         );
       }
     } catch (err) {
@@ -376,7 +365,7 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
     }
   };
 
-  /* «Genera report esportabile» dalla paletta a sinistra: produce le 2 pagine e mostra l'anteprima. */
+  /* «Genera report esportabile» dalla paletta a sinistra: produce la locandina e mostra l'anteprima. */
   const produceRef = useRef(handleProduce);
   produceRef.current = handleProduce;
   useEffect(() => {
@@ -415,13 +404,12 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
          del clic — se la apri dopo le attese async il browser la blocca e il
          tasto sembra non fare nulla. */
       if (!hasShare) openWhatsAppLink(text);
-      const { front, back } = await getPages();
-      const combined = await combineLocandinaPages(front, back, "image/jpeg");
-      const filename = locandinaFilename(siteName, dayDate, "report.jpg");
+      const page = await getPage();
+      const filename = locandinaFilename(siteName, dayDate, "jpg");
 
       if (hasShare) {
         const nav = navigator as Navigator & { canShare?: (data?: ShareData) => boolean };
-        const file = new File([combined], filename, { type: "image/jpeg" });
+        const file = new File([page], filename, { type: "image/jpeg" });
         const withFile: ShareData = { files: [file], title: `Locandina meteo — ${siteName}`, text };
         try {
           if (nav.canShare?.(withFile)) {
@@ -508,8 +496,8 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
   } as const);
 
   /* Prima si vede l'anteprima, poi si scarica: i formati si abilitano solo
-     quando le 2 pagine del report sono pronte. */
-  const pagesNotReady = !(previewFront && previewBack);
+     quando la locandina v15 è pronta. */
+  const pagesNotReady = !preview;
 
   return (
     <section className="flight-side-card report-ai-card" style={{ background: "linear-gradient(180deg, #f6faf7 0%, #eaf3ee 100%)", border: "1px solid rgba(25, 48, 41, 0.25)", color: "#1B211E" }}>
@@ -518,7 +506,7 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
           <span>LOCANDINA</span>
           <h2 style={{ color: "#193029" }}>LOCANDINA METEO VOLO</h2>
           <p style={{ margin: "4px 0 0", fontSize: 12.5, color: "#33574B", fontWeight: 600 }}>
-            Report 2 pagine A4 — PDF · PNG · JPG · WhatsApp
+            Locandina «finestre leggibili» — una pagina A4 · PDF · PNG · JPG · WhatsApp
           </p>
         </div>
       </div>
@@ -604,7 +592,7 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
           }}
         >
           {busy === "make" ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-          {busy === "make" ? "PRODUCO LE 2 PAGINE…" : "PRODUCI REPORT"}
+          {busy === "make" ? "PRODUCO LA LOCANDINA…" : "PRODUCI REPORT"}
         </button>
 
         {/* AGENTE CONTROLLORE (29/11): la pagella della verifica incrociata.
@@ -706,44 +694,37 @@ export default function ReportAICard({ siteName, elevation, province, lat, lon, 
           </div>
         </div>
 
-        {(previewFront || previewBack) && (
+        {(preview) && (
           <div
             ref={previewRef}
             data-testid="locandina-anteprima"
             style={{ borderRadius: 12, overflow: "hidden", border: "1px solid rgba(25,48,41,0.2)", maxHeight: 460, overflowY: "auto", background: "#F2F5F3" }}
           >
-            {previewFront && (
+            {preview && (
               <img
-                src={previewFront.url}
-                alt="Anteprima fronte del report (template parapendio)"
+                src={preview.url}
+                alt="Anteprima della locandina «finestre leggibili» (una pagina A4)"
                 style={{ display: "block", width: "100%", height: "auto" }}
-              />
-            )}
-            {previewBack && (
-              <img
-                src={previewBack.url}
-                alt="Anteprima retro del report (analisi della giornata e windgram)"
-                style={{ display: "block", width: "100%", height: "auto", borderTop: "2px solid rgba(25,48,41,0.18)" }}
               />
             )}
           </div>
         )}
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <button type="button" disabled={pagesNotReady || busy !== null} onClick={() => void handleDownload("pdf")} style={buttonStyle(busy === "pdf")} title="PDF A4: le 2 pagine (fronte + retro)">
+          <button type="button" disabled={pagesNotReady || busy !== null} onClick={() => void handleDownload("pdf")} style={buttonStyle(busy === "pdf")} title="PDF A4: la locandina su una sola pagina">
             {busy === "pdf" ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />} PDF
           </button>
-          <button type="button" disabled={pagesNotReady || busy !== null} onClick={() => void handleDownload("png")} style={buttonStyle(busy === "png")} title="PNG: le 2 pagine in un'unica immagine">
+          <button type="button" disabled={pagesNotReady || busy !== null} onClick={() => void handleDownload("png")} style={buttonStyle(busy === "png")} title="PNG: la locandina in un'unica immagine">
             {busy === "png" ? <Loader2 size={14} className="animate-spin" /> : <FileImage size={14} />} PNG
           </button>
-          <button type="button" disabled={pagesNotReady || busy !== null} onClick={() => void handleDownload("jpg")} style={buttonStyle(busy === "jpg")} title="JPG: le 2 pagine in un'unica immagine">
+          <button type="button" disabled={pagesNotReady || busy !== null} onClick={() => void handleDownload("jpg")} style={buttonStyle(busy === "jpg")} title="JPG: la locandina in un'unica immagine">
             {busy === "jpg" ? <Loader2 size={14} className="animate-spin" /> : <FileImage size={14} />} JPG
           </button>
           <button
             type="button"
             disabled={pagesNotReady || busy !== null}
             onClick={() => void handleWhatsApp()}
-            aria-label="Condividi il report (2 pagine) su WhatsApp"
+            aria-label="Condividi la locandina su WhatsApp"
             style={{
               display: "inline-flex",
               alignItems: "center",

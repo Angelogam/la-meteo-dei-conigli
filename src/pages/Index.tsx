@@ -226,14 +226,14 @@ export default function Index() {
             <button
               type="button"
               className="flight-nav-item flight-nav-report"
-              title="Produce il report del decollo: 2 pagine A4 in anteprima, poi scaricabili in PDF, PNG, JPG o WhatsApp"
+              title="Produce la locandina del decollo: una pagina A4 «finestre leggibili» in anteprima, poi scaricabile in PDF, PNG, JPG o WhatsApp"
               onClick={() => {
                 setActiveTab("analisi");
                 document.getElementById("details-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
                 window.setTimeout(() => window.dispatchEvent(new CustomEvent("meteo-dei-conigli:export-report")), 650);
               }}
             >
-              <FileDown aria-hidden="true" /><span>Produce report (2 pagine)</span>
+              <FileDown aria-hidden="true" /><span>Produce locandina</span>
             </button>
           </nav>
           <div className="flight-nav-divider" />
