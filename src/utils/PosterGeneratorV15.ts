@@ -22,6 +22,23 @@ const INTER = "'Inter','Helvetica Neue',Arial,sans-serif";
 const CAVEAT = "'Caveat','Segoe Script',cursive";
 const clamp = (v: number, a: number, b: number) => Math.min(Math.max(v, a), b);
 const itNum = (v: number, digits = 1): string => v.toFixed(digits).replace(".", ",");
+
+/* Difensivo: alcuni campi numerici del sounding arrivano come array per-ora
+   (windAtAltitudeFromSounding espone temps[] anche dove WindRow.temp dichiara
+   number | null — il vecchio template non usava quel campo e il bug non
+   esplodeva). Normalizzo numero / array / stringa formattata → numero. */
+const numOr = (v: unknown): number | null => {
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (Array.isArray(v)) {
+    const xs = v.filter((x): x is number => typeof x === "number" && Number.isFinite(x));
+    return xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null;
+  }
+  if (typeof v === "string") {
+    const n = Number(v.replace(",", ".").replace(/[^0-9.+-]/g, ""));
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+};
 function dirName(deg: number | null | undefined): string {
   if (deg == null || Number.isNaN(deg)) return "Var";
   return ["N", "NE", "E", "SE", "S", "SO", "O", "NO"][Math.round(((deg % 360) / 45)) % 8];
@@ -478,7 +495,7 @@ export function buildLocandinaV15SVG(a: V15Assets): { svg: string; width: number
       </g>`);
     }
     out.push(`<text x="${(x0 + halfBase).toFixed(1)}" y="${(topY - 20).toFixed(1)}" font-family="${INTER}" font-weight="800" font-size="10" fill="${VC.navy}" text-anchor="middle">${Math.round(topQ)} m</text>`);
-    out.push(`<text x="${(x0 + halfBase).toFixed(1)}" y="${chartBase + 12}" font-family="${INTER}" font-weight="800" font-size="11" fill="${VC.text}" text-anchor="middle">${esc(itNum(b.rateo))}</text>`);
+    out.push(`<text x="${(x0 + halfBase).toFixed(1)}" y="${chartBase + 12}" font-family="${INTER}" font-weight="800" font-size="11" fill="${VC.text}" text-anchor="middle">${esc(numOr(b.rateo) != null ? itNum(numOr(b.rateo) ?? 0) : "n.d.")}</text>`);
     out.push(`<text x="${(x0 + halfBase).toFixed(1)}" y="${chartBase + 25}" font-family="${INTER}" font-weight="700" font-size="10.8" fill="${VC.muted}" text-anchor="middle">${esc(b.ora.slice(0, 2))}:00</text>`);
   });
   if (peakIdx >= 0) {
@@ -540,7 +557,8 @@ export function buildLocandinaV15SVG(a: V15Assets): { svg: string; width: number
   /* ---- finestra i gradi, quota per quota ---- */
   let grY = v15Win(20, R3_Y, grW, R3_H, "device_thermostat", "I gradi, quota per quota");
   const grRows = d.windRows;
-  const topTherm = d.windgram ? Math.max(...d.windgram.thermalTop.filter((v): v is number => v != null)) : elev + 600;
+  const topThermRaw = d.windgram ? Math.max(...d.windgram.thermalTop.filter((v): v is number => v != null)) : NaN;
+  const topTherm = Number.isFinite(topThermRaw) ? topThermRaw : elev + 600;
   const zeroQ = d.profiloZero ?? elev + 1800;
   const grDesc = (q: number, i: number): string => {
     if (i === 0) return "decollo";
@@ -555,9 +573,10 @@ export function buildLocandinaV15SVG(a: V15Assets): { svg: string; width: number
   grRows.forEach((r, i) => {
     const ly = grY + 10 + i * 19.5;
     const qLbl = i === 0 ? `${r.quota} m · decollo` : `${r.quota} m`;
-    v15Lvl(grX, ly, grWv, qLbl, 0.999, VC.track, "", r.temp != null ? { text: r.temp > 0 ? `+${r.temp.toFixed(1)}°` : `${r.temp.toFixed(1)}°`, color: tempChipColor(r.temp) } : { text: "n.d.", color: "#94A3B8" }, grDesc(r.quota, i));
+    const rt = numOr(r.temp);
+    v15Lvl(grX, ly, grWv, qLbl, 0.999, VC.track, "", rt != null ? { text: rt > 0 ? `+${rt.toFixed(1)}°` : `${rt.toFixed(1)}°`, color: tempChipColor(rt) } : { text: "n.d.", color: "#94A3B8" }, grDesc(r.quota, i));
   });
-  const grNote = `Ogni 100 metri che sali fa circa ${itNum(Math.abs(lapRate), 1)} gradi più freddo${d.profiloZero != null ? `: a ${Math.round(d.profiloZero)} m si tocca lo zero` : ""}.`;
+  const grNote = `Ogni 100 metri che sali fa circa ${itNum(Math.abs(Number.isFinite(lapRate) ? lapRate : 0.65), 1)} gradi più freddo${d.profiloZero != null ? `: a ${Math.round(d.profiloZero)} m si tocca lo zero` : ""}.`;
   wrapText(grNote, 600, 9.8, INTER, grWv).slice(0, 1).forEach((ln) => {
     out.push(`<text x="${grX}" y="${grY + 10 + grRows.length * 19.5 + 4}" font-family="${INTER}" font-weight="600" font-size="9.8" fill="${VC.muted}">${esc(ln)}</text>`);
   });
